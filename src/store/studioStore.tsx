@@ -101,7 +101,7 @@ interface StudioContextValue {
   updateApiConfig: (patch: Partial<ApiConfig>) => void
   updateProviderConfig: (provider: ImageProviderId, patch: Partial<ProviderEndpointConfig>) => void
   updatePixAiParams: (patch: Partial<PixAiParams>) => void
-  updateGptParams: (patch: Partial<GptParams>) => void
+  updateGptParams: (patch: Partial<GptParams>, provider?: 'gpt' | 'linkmodel') => void
   updateGeminiParams: (patch: Partial<GeminiParams>) => void
   updateQwenParams: (patch: Partial<QwenParams>) => void
   updateDoubaoParams: (patch: Partial<DoubaoParams>) => void
@@ -438,8 +438,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     setApiConfig((prev) => ({ ...prev, pixaiParams: { ...prev.pixaiParams, ...patch } }))
   }
 
-  const updateGptParams = (patch: Partial<GptParams>) => {
-    setApiConfig((prev) => ({ ...prev, gptParams: { ...prev.gptParams, ...patch } }))
+  const updateGptParams = (patch: Partial<GptParams>, provider: 'gpt' | 'linkmodel' = 'gpt') => {
+    const key = provider === 'linkmodel' ? 'linkmodelParams' : 'gptParams'
+    setApiConfig((prev) => ({ ...prev, [key]: { ...prev[key], ...patch } }))
   }
 
   const updateGeminiParams = (patch: Partial<GeminiParams>) => {

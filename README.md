@@ -70,6 +70,14 @@
 
 > WebSocket 实时进度、HTTP 保底与刷新恢复见 [ComfyUI 任务连接与恢复](docs/comfyui-task-tracking.md)。
 
+### 使用 LinkModel Key
+
+1. 打开「API 接口配置」（`/settings`），选择与 **OpenAI GPT Image** 平级的 **LinkModel**。
+2. 默认 Base URL 为 `https://api.linkmodel.ai/openai/v1`，模型为 `gpt-image-2`，使用 JSON 图片编辑接口。填写自己的 **LinkModel API Key**。
+3. 返回合成台，选择 **LinkModel** 和参考图后生成。模型可在配置页更换，请使用 LinkModel 账号可用的图像模型。
+
+配置沿用浏览器本地存储。默认浏览器直连 LinkModel；若遇跨域限制，可启用「服务端 CORS 代理」，此时 Key 和参考图会经本站服务器转发至 LinkModel，请仅在可信部署使用。项目自带的开发与生产代理均已允许 `https://api.linkmodel.ai`。LinkModel 与 OpenAI 的 Key、模型和高级参数分别保存，切换服务不会覆盖彼此配置。
+
 ### 3. ComfyUI 原生自定义节点插件（`comfyui_plugin/`）
 将本仓库克隆到 `ComfyUI/custom_nodes/ai-pose-gallery-zh` 后，ComfyUI 画布右键菜单 **「AI角色三合一参考图集」** 下自动提供 4 个节点：
 - **AI 姿势参考图 (`PoseGalleryNode`)**：输出 `姿势图 (IMAGE)`、`图片ID`、`姿势提示词`（支持 `use_depth` 开关一键切换输出素体白模或深度图）

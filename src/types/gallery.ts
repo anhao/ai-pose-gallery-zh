@@ -85,7 +85,7 @@ export interface RecipeState {
   extraImages?: ExtraReferenceImage[]
 }
 
-export type ImageProviderId = 'gemini' | 'gpt' | 'qwen' | 'doubao' | 'comfyui' | 'pixai'
+export type ImageProviderId = 'gemini' | 'gpt' | 'linkmodel' | 'qwen' | 'doubao' | 'comfyui' | 'pixai'
 
 export interface ProviderEndpointConfig {
   baseUrl: string
@@ -166,6 +166,7 @@ export interface ApiConfig {
   sendStitchedSheet: boolean
   providers: Record<ImageProviderId, ProviderEndpointConfig>
   gptParams: GptParams
+  linkmodelParams: GptParams
   geminiParams: GeminiParams
   qwenParams: QwenParams
   doubaoParams: DoubaoParams

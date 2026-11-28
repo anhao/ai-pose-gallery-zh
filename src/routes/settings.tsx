@@ -28,7 +28,7 @@ export const Route = createFileRoute('/settings')({
   component: SettingsPage,
 })
 
-const PROVIDER_ORDER: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'pixai', 'comfyui']
+const PROVIDER_ORDER: ImageProviderId[] = ['gemini', 'gpt', 'linkmodel', 'qwen', 'doubao', 'pixai', 'comfyui']
 
 function SettingsPage() {
   const { apiConfig, updateApiConfig, updateProviderConfig, comfyConnection } = useStudio()
@@ -70,8 +70,8 @@ function SettingsPage() {
         }
       />
 
-      {/* 五大协议切换标签 */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      {/* 服务提供商切换标签 */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {PROVIDER_ORDER.map((id) => {
           const itemMeta = PROVIDER_META[id]
           const isActive = pid === id
@@ -83,7 +83,10 @@ function SettingsPage() {
             <button
               key={id}
               type="button"
-              onClick={() => updateApiConfig({ activeProvider: id })}
+              onClick={() => {
+                setShowKey(false)
+                updateApiConfig({ activeProvider: id })
+              }}
               className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition-all ${
                 isActive
                   ? 'border-primary bg-primary/6 font-semibold shadow-xs'
