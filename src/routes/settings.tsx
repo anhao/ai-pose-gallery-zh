@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { detectComfyUi, PROVIDER_META } from '@/services/aiGenerator'
 import { useStudio } from '@/store/studioStore'
+import { withLinkModelPreset } from '@/store/studioConfig'
 import type { ImagePassMode, ImageProviderId } from '@/types/gallery'
 import { ComfyConnectionStatus } from '@/components/studio/ComfyConnectionStatus'
 import { COMFY_CONNECTION_LABELS } from '@/store/useComfyConnection'
@@ -130,6 +131,7 @@ function SettingsPage() {
               onClick={() => {
                 updateProviderConfig(pid, {
                   baseUrl: meta.defaultBaseUrl,
+                  ...(pid === 'gpt' && pCfg.baseUrl !== meta.defaultBaseUrl ? { apiKey: '' } : {}),
                   model: meta.models[0].value,
                 })
                 toast.success(t('已恢复默认'))
@@ -141,6 +143,18 @@ function SettingsPage() {
           </div>
         }
       >
+        {pid === 'gpt' && (
+          <Field label={t('连接预设')} hint={t('应用预设会清空当前 GPT 接口的 Key，请填写 LinkModel API Key。')}>
+            <Button variant="outline" size="sm" onClick={() => {
+              updateApiConfig(withLinkModelPreset(apiConfig))
+              setShowKey(false)
+              toast.success(t('已应用 LinkModel 预设，请填写 API Key'))
+            }}>
+              {t('使用 LinkModel')}
+            </Button>
+          </Field>
+        )}
+
         <Field
           label={pid === 'comfyui' ? t('ComfyUI 地址 (Base URL)') : 'Base URL'}
           hint={

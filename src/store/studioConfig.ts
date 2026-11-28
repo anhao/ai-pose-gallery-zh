@@ -2,6 +2,27 @@ import type { ApiConfig, ImageProviderId } from '@/types/gallery'
 import { PROVIDER_META, DEFAULT_COMFY_PRESET, COMFYUI_WORKFLOW_TEMPLATES } from '@/services/aiGenerator'
 import { DEFAULT_PIXAI_PARAMS, PIXAI_MODEL, PIXAI_MODELS } from '@/services/pixai'
 
+// Reuse the GPT Image protocol and storage; never carry another provider's key
+// into the LinkModel preset.
+export function withLinkModelPreset(config: ApiConfig): ApiConfig {
+  return {
+    ...config,
+    activeProvider: 'gpt',
+    useProxy: false,
+    providers: {
+      ...config.providers,
+      gpt: {
+        ...config.providers.gpt,
+        baseUrl: 'https://api.linkmodel.ai/openai/v1',
+        apiKey: '',
+        model: 'gpt-image-2',
+        customModel: '',
+      },
+    },
+    gptParams: { ...config.gptParams, endpointMode: 'images_edits_json' },
+  }
+}
+
 const COMFY_CONFIG_VERSION = 3
 
 export const shouldEnableProxyByDefault = (provider?: ImageProviderId) =>
