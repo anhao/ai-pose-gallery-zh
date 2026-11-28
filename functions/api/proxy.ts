@@ -21,6 +21,7 @@ const DEFAULT_ALLOWED_ORIGINS = [
   'https://ark.cn-beijing.volces.com', // 火山方舟 / Doubao
   'https://generativelanguage.googleapis.com', // Google Gemini
   'https://api.openai.com', // OpenAI
+  'https://api.linkmodel.ai', // LinkModel (OpenAI-compatible)
   'https://api.pixai.art', // PixAI
 ]
 

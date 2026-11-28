@@ -1,5 +1,10 @@
 // 英文界面文案：key 为源码中 t() 的中文原文，缺失时自动回退为中文。
 const dict: Record<string, string> = {
+  "连接预设": "Connection preset",
+  "应用预设会清空当前 GPT 接口的 Key，请填写 LinkModel API Key。": "Applying this preset clears the current GPT API key. Enter your LinkModel API key.",
+  "已应用 LinkModel 预设，请填写 API Key": "LinkModel preset applied. Enter your API key.",
+  "使用 LinkModel": "Use LinkModel",
+
   "当前已开启安全模式（已隐藏 18+ 敏感内容），点击可解锁完整图库": "Safe mode is on (18+ sensitive content hidden). Click to unlock the full gallery",
   "当前已显示 18+ 完整图库，点击可切回安全模式": "18+ full gallery is shown. Click to switch back to safe mode",
   "安全模式 (SFW)": "Safe mode (SFW)",
