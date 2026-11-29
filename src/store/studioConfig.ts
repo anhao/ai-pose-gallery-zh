@@ -21,6 +21,12 @@ export const DEFAULT_API_CONFIG: ApiConfig = {
       model: PROVIDER_META.gemini.models[0].value,
       customModel: '',
     },
+    linkmodel: {
+      baseUrl: PROVIDER_META.linkmodel.defaultBaseUrl,
+      apiKey: '',
+      model: PROVIDER_META.linkmodel.models[0].value,
+      customModel: '',
+    },
     gpt: {
       baseUrl: PROVIDER_META.gpt.defaultBaseUrl,
       apiKey: '',
@@ -48,6 +54,15 @@ export const DEFAULT_API_CONFIG: ApiConfig = {
   },
   pixaiParams: { ...DEFAULT_PIXAI_PARAMS },
   gptParams: {
+    endpointMode: 'images_edits_json',
+    size: '1024x1536',
+    quality: 'high',
+    inputFidelity: 'high',
+    background: 'auto',
+    outputFormat: 'png',
+    moderation: 'auto',
+  },
+  linkmodelParams: {
     endpointMode: 'images_edits_json',
     size: '1024x1536',
     quality: 'high',
@@ -132,12 +147,14 @@ export function mergeStoredConfig(raw: unknown): ApiConfig {
     providers: {
       gemini: { ...DEFAULT_API_CONFIG.providers.gemini, ...obj.providers?.gemini },
       gpt: { ...DEFAULT_API_CONFIG.providers.gpt, ...obj.providers?.gpt },
+      linkmodel: { ...DEFAULT_API_CONFIG.providers.linkmodel, ...obj.providers?.linkmodel },
       qwen: { ...DEFAULT_API_CONFIG.providers.qwen, ...obj.providers?.qwen },
       doubao: { ...DEFAULT_API_CONFIG.providers.doubao, ...obj.providers?.doubao },
       pixai: { ...DEFAULT_API_CONFIG.providers.pixai, ...obj.providers?.pixai, model: PIXAI_MODELS.some((entry) => entry.value === obj.providers?.pixai?.model) ? obj.providers!.pixai.model : PIXAI_MODEL, customModel: '' },
       comfyui: comfy.provider,
     },
     gptParams: { ...DEFAULT_API_CONFIG.gptParams, ...obj.gptParams },
+    linkmodelParams: { ...DEFAULT_API_CONFIG.linkmodelParams, ...obj.linkmodelParams },
     geminiParams: { ...DEFAULT_API_CONFIG.geminiParams, ...obj.geminiParams },
     qwenParams: { ...DEFAULT_API_CONFIG.qwenParams, ...obj.qwenParams },
     doubaoParams: { ...DEFAULT_API_CONFIG.doubaoParams, ...obj.doubaoParams },

@@ -81,7 +81,7 @@ export const Route = createFileRoute('/studio')({
   component: StudioPage,
 })
 
-const PROVIDER_LIST: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'pixai', 'comfyui']
+const PROVIDER_LIST: ImageProviderId[] = ['gemini', 'gpt', 'linkmodel', 'qwen', 'doubao', 'pixai', 'comfyui']
 
 function StudioPage() {
   const {
@@ -107,7 +107,7 @@ function StudioPage() {
     updateApiConfig,
     updateProviderConfig,
     updatePixAiParams,
-    updateGptParams,
+    updateGptParams: updateGptProtocolParams,
     updateGeminiParams,
     updateQwenParams,
     updateDoubaoParams,
@@ -134,7 +134,10 @@ function StudioPage() {
   const activeProvider = apiConfig.activeProvider
   const providerMeta = PROVIDER_META[activeProvider]
   const providerCfg = apiConfig.providers[activeProvider]
-  const gptCfg = apiConfig.providers.gpt
+  const gptProvider = activeProvider === 'linkmodel' ? 'linkmodel' : 'gpt'
+  const gptParams = gptProvider === 'linkmodel' ? apiConfig.linkmodelParams : apiConfig.gptParams
+  const updateGptParams = (patch: Partial<GptParams>) => updateGptProtocolParams(patch, gptProvider)
+  const gptCfg = apiConfig.providers[gptProvider]
   const gptModel = gptCfg.model === 'custom' ? gptCfg.customModel.trim() : gptCfg.model
   const supportsInputFidelity = Boolean(getGptInputFidelity(gptModel, 'high') || getGptInputFidelity(gptModel, 'low'))
 
@@ -1155,11 +1158,11 @@ function StudioPage() {
                   </>
                 )}
 
-                {activeProvider === 'gpt' && (
+                {(activeProvider === 'gpt' || activeProvider === 'linkmodel') && (
                   <>
                     <Field label={t('调用端点 (endpointMode)')}>
                       <Select
-                        value={apiConfig.gptParams.endpointMode}
+                        value={gptParams.endpointMode}
                         onValueChange={(v) =>
                           updateGptParams({ endpointMode: v as GptParams['endpointMode'] })
                         }
@@ -1177,7 +1180,7 @@ function StudioPage() {
                     </Field>
                     <Field label={t('输出尺寸 (size)')}>
                       <Select
-                        value={apiConfig.gptParams.size}
+                        value={gptParams.size}
                         onValueChange={(v) => updateGptParams({ size: v as GptParams['size'] })}
                       >
                         <SelectTrigger className="w-full">
@@ -1193,7 +1196,7 @@ function StudioPage() {
                     </Field>
                     <Field label={t('渲染质量 (quality)')}>
                       <Select
-                        value={apiConfig.gptParams.quality}
+                        value={gptParams.quality}
                         onValueChange={(v) => updateGptParams({ quality: v as GptParams['quality'] })}
                       >
                         <SelectTrigger className="w-full">
@@ -1212,7 +1215,7 @@ function StudioPage() {
                     <Field label={t('参考还原度 (input_fidelity)')} hint={supportsInputFidelity ? undefined : t('当前模型使用默认参考还原度，无需设置此参数。')}>
                       <Select
                         disabled={!supportsInputFidelity}
-                        value={apiConfig.gptParams.inputFidelity}
+                        value={gptParams.inputFidelity}
                         onValueChange={(v) =>
                           updateGptParams({ inputFidelity: v as GptParams['inputFidelity'] })
                         }
@@ -1228,7 +1231,7 @@ function StudioPage() {
                     </Field>
                     <Field label={t('背景模式 (background)')}>
                       <Select
-                        value={apiConfig.gptParams.background}
+                        value={gptParams.background}
                         onValueChange={(v) =>
                           updateGptParams({ background: v as GptParams['background'] })
                         }
@@ -1245,7 +1248,7 @@ function StudioPage() {
                     </Field>
                     <Field label={t('图片格式 (output_format)')}>
                       <Select
-                        value={apiConfig.gptParams.outputFormat}
+                        value={gptParams.outputFormat}
                         onValueChange={(v) =>
                           updateGptParams({ outputFormat: v as GptParams['outputFormat'] })
                         }

@@ -57,6 +57,21 @@ export const PROVIDER_META: Record<
       { value: 'custom', label: '自定义模型 ID' },
     ],
   },
+  linkmodel: {
+    id: 'linkmodel',
+    name: 'LinkModel',
+    shortName: 'LinkModel',
+    defaultBaseUrl: 'https://api.linkmodel.ai/openai/v1',
+    docUrl: 'https://docs.linkmodel.ai',
+    models: [
+      { value: 'gpt-image-2', label: 'gpt-image-2' },
+      { value: 'gpt-image-2.6-sunburst', label: 'gpt-image-2.6-sunburst' },
+      { value: 'gpt-image-2.6-flare', label: 'gpt-image-2.6-flare' },
+      { value: 'gpt-image-2.5-sunburst', label: 'gpt-image-2.5-sunburst' },
+      { value: 'gpt-image-2.5-flare', label: 'gpt-image-2.5-flare' },
+      { value: 'custom', label: '自定义模型 ID' },
+    ],
+  },
   qwen: {
     id: 'qwen',
     name: '阿里云百炼 Qwen',
@@ -1555,6 +1570,8 @@ export async function generateCharacterImage(params: {
 }): Promise<{ imageUrl: string; modelUsed: string; providerUsed: ImageProviderId }> {
   const { recipe, prompt, config, onProgress } = params
   const provider = config.activeProvider
+  const usesGptProtocol = provider === 'gpt' || provider === 'linkmodel'
+  const gptParams = provider === 'linkmodel' ? config.linkmodelParams : config.gptParams
   const pCfg = config.providers[provider]
   const apiKey = pCfg.apiKey.trim()
 
@@ -1596,7 +1613,7 @@ export async function generateCharacterImage(params: {
     config.imagePassMode === 'base64' ||
     config.sendStitchedSheet ||
     (provider === 'gemini' && config.geminiParams.endpointMode === 'native') ||
-    (provider === 'gpt' && config.gptParams.endpointMode === 'images_edits')
+    (usesGptProtocol && gptParams.endpointMode === 'images_edits')
 
   const imageRefs: string[] = needBase64
     ? await Promise.all(rawSources.map(srcToPngDataUrl))
@@ -1612,8 +1629,8 @@ export async function generateCharacterImage(params: {
   // =========================================================================
   // 协议 1: OpenAI GPT Image (gpt-image-2.5 / gpt-image-2 / gpt-image-1.5 / 1)
   // =========================================================================
-  if (provider === 'gpt') {
-    const g = config.gptParams
+  if (usesGptProtocol) {
+    const g = gptParams
     const inputFidelity = getGptInputFidelity(model, g.inputFidelity)
     const v1 = baseUrl.endsWith('/v1') ? baseUrl : `${baseUrl}/v1`
 
