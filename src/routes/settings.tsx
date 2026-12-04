@@ -44,7 +44,7 @@ function SettingsPage() {
     try {
       const found = await detectComfyUi(pCfg.baseUrl, pCfg.apiKey)
       if (!found) {
-        toast.error(t('未找到可用的 ComfyUI（已尝试当前地址、127.0.0.1:8000、127.0.0.1:8188），请确认已启动并检查跨域设置'), {
+        toast.error(t('未找到可用的 ComfyUI（已尝试当前地址、/comfy、127.0.0.1:8188、127.0.0.1:8000），请确认已启动并检查跨域设置'), {
           duration: 10000,
         })
         return
@@ -145,7 +145,7 @@ function SettingsPage() {
           label={pid === 'comfyui' ? t('ComfyUI 地址 (Base URL)') : 'Base URL'}
           hint={
             pid === 'comfyui'
-              ? t('本地运行本站时填 /comfy（同源代理，无需改跨域设置）；直连时 ComfyUI 需加启动参数 --enable-cors-header "{origin}"。Desktop 版默认端口 8000，便携版 8188', { origin: typeof window !== 'undefined' ? window.location.origin : '*' })
+              ? t('Docker 或本地开发运行本站时默认填 /comfy（同源代理，Docker 由 nginx 转发到 COMFYUI_UPSTREAM，无需改跨域设置）；浏览器直连时 ComfyUI 需加启动参数 --enable-cors-header "{origin}"', { origin: typeof window !== 'undefined' ? window.location.origin : '*' })
               : undefined
           }
         >
