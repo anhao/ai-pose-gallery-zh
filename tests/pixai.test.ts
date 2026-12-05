@@ -52,12 +52,26 @@ test('proxy denies unauthorized destinations, methods, oversized declared and ch
   const request = (url: string, options: RequestInit = {}) => new Request('http://local/api/proxy', { headers: { 'x-target-url': url }, ...options })
   assert.equal((await handleProxy({ request: request('https://attacker.test') })).status, 403)
   assert.equal((await handleProxy({ request: request('https://api.pixai.art.attacker.test') })).status, 403)
+  assert.equal((await handleProxy({ request: request('https://attacker.test'), env: { PROXY_ALLOWED_ORIGINS: '*' } })).status, 403)
   assert.equal((await handleProxy({ request: request('https://api.pixai.art/v1/task/1', { method: 'DELETE' }) })).status, 405)
   assert.equal((await handleProxy({ request: request('https://api.pixai.art', { method: 'POST', headers: { 'x-target-url': 'https://api.pixai.art', 'content-length': '10485761' } }) })).status, 413)
   assert.equal((await handleProxy({ request: request('https://api.pixai.art', { method: 'POST', body: new Uint8Array(10485761) }) })).status, 413)
   assert.equal(count, 0)
   assert.equal((await handleProxy({ request: request('https://api.pixai.art') })).status, 502)
   assert.equal(count, 1)
+})
+
+test('proxy wildcard subdomain rules still apply while a bare * never opens the allowlist', async () => {
+  globalThis.fetch = (async () => new Response(null, { status: 200 })) as typeof fetch
+  const call = (url: string, origins?: string) => handleProxy({
+    request: new Request('http://local/api/proxy', { headers: { 'x-target-url': url } }),
+    env: origins === undefined ? undefined : { PROXY_ALLOWED_ORIGINS: origins },
+  })
+  assert.equal((await call('https://a.example.com', 'https://*.example.com')).status, 200)
+  assert.equal((await call('https://a.example.com', ' * , https://*.example.com ')).status, 200)
+  assert.equal((await call('https://a.example.com.evil.test', 'https://*.example.com')).status, 403)
+  assert.equal((await call('https://a.example.com', '*')).status, 403)
+  assert.equal((await call('https://a.example.com')).status, 403)
 })
 
 test('uploads raw bytes in slot order, persists prepared payload before create; ambiguous create is never retried', async () => {
