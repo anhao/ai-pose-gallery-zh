@@ -1,4 +1,4 @@
-import { PIXAI_MODEL, PixAiRejectedError, PixAiTerminalError, resumePixAiTask, } from '@/services/pixai'
+import { PIXAI_MODEL, PixAiRejectedError, PixAiTerminalError } from '@/services/aiShared'
 import { DEFAULT_API_CONFIG, mergeStoredConfig, shouldEnableProxyByDefault } from './studioConfig'
 import { migrateActiveTask, taskHistoryId, type ActiveTask } from '@/lib/generationTask'
 import { createContext, type ReactNode, useContext, useEffect, useEffectEvent, useRef, useState } from 'react'
@@ -22,14 +22,12 @@ import { recipeBackup } from '@/lib/recipeImages'
 import { randomSlot, type RandomScope, type ReferencePools, type ReferenceSlot } from '@/lib/randomRecipe'
 import {
   buildRecipePrompt,
-  generateCharacterImage,
-  resumeComfyTask,
   ComfyTaskError,
   ComfySubmissionRejectedError,
   type GenerationProgress,
   PROVIDER_META,
   stitchRecipeCanvas,
-} from '@/services/aiGenerator'
+} from '@/services/aiShared'
 import type {
   ApiConfig,
   ComfyUiParams,
@@ -517,9 +515,15 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     trackingRef.current = controller
     try {
       await saveActive({ ...record, paused: false })
-      const result = record.task.provider === 'pixai'
-        ? await resumePixAiTask({ task: record.task, apiKey: apiConfig.providers.pixai.apiKey, onProgress: setGenerationProgress, signal: controller.signal })
-        : await resumeComfyTask({ task: record.task, apiKey: apiConfig.providers.comfyui.apiKey, timeoutSec: apiConfig.comfyuiParams.timeoutSec, onProgress: setGenerationProgress, signal: controller.signal })
+      // provider 客户端只在真正恢复任务时按需加载，避免进入入口 chunk
+      let result: { imageUrl: string; modelUsed: string; providerUsed: ImageProviderId }
+      if (record.task.provider === 'pixai') {
+        const { resumePixAiTask } = await import('@/services/pixai')
+        result = await resumePixAiTask({ task: record.task, apiKey: apiConfig.providers.pixai.apiKey, onProgress: setGenerationProgress, signal: controller.signal })
+      } else {
+        const { resumeComfyTask } = await import('@/services/aiGenerator')
+        result = await resumeComfyTask({ task: record.task, apiKey: apiConfig.providers.comfyui.apiKey, timeoutSec: apiConfig.comfyuiParams.timeoutSec, onProgress: setGenerationProgress, signal: controller.signal })
+      }
       controller.signal.throwIfAborted()
       await completeGeneration(result, record, controller.signal)
     } catch (e) {
@@ -581,6 +585,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       record.snapshot = await snapshotGeneration(recipeSnapshot, configSnapshot, finalPrompt)
       controller.signal.throwIfAborted()
       if (['comfyui', 'pixai'].includes(configSnapshot.activeProvider)) await idbWrite(TASK_KEY, null)
+      const { generateCharacterImage } = await import('@/services/aiGenerator')
       const result = await generateCharacterImage({ recipe: recipeSnapshot, prompt: finalPrompt, config: configSnapshot, onProgress: setGenerationProgress, signal: controller.signal,
         onSubmitting: async (prepared) => {
           controller.signal.throwIfAborted()
