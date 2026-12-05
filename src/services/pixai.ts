@@ -1,31 +1,37 @@
 import type { ApiConfig, PixAiParams, RecipeState } from '@/types/gallery'
 import { poseImagePath, referenceImageUrl } from '@/lib/recipeImages'
-import type { GenerationProgress } from './aiGenerator'
+import {
+  PIXAI_BASE_URL,
+  PIXAI_FLASH_MODEL,
+  PIXAI_MODEL,
+  PIXAI_MODELS,
+  PixAiRejectedError,
+  PixAiTerminalError,
+  PixAiUnknownError,
+} from './aiShared'
+import type {
+  GenerationProgress,
+  PixAiTaskHandle,
+} from './aiShared'
+export {
+  DEFAULT_PIXAI_PARAMS,
+  PIXAI_MODEL,
+  PIXAI_FLASH_MODEL,
+  PIXAI_MODELS,
+  PIXAI_BASE_URL,
+  PixAiRejectedError,
+  PixAiTerminalError,
+  PixAiUnknownError,
+} from './aiShared'
+export type {
+  PixAiTaskHandle,
+} from './aiShared'
 
-export const PIXAI_MODEL = '2024383379556065549'
-export const PIXAI_FLASH_MODEL = '2050048243034896798'
-export const PIXAI_MODELS = [{ value: PIXAI_MODEL, label: 'Tsubaki.3' }, { value: PIXAI_FLASH_MODEL, label: 'Tsubaki.3 Flash' }]
-export const PIXAI_BASE_URL = 'https://api.pixai.art'
-export const DEFAULT_PIXAI_PARAMS: PixAiParams = { aspectRatio: '3:4', size: '1k', mode: 'default', negativePrompt: '' }
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
-
-export interface PixAiTaskHandle {
-  provider: 'pixai'
-  taskId: string
-  baseUrl: string
-  model: string
-  submittedAt: number
-  useProxy: boolean
-}
 export interface PreparedPixAiGeneration {
   provider: 'pixai'
   baseUrl: string
   payload: ReturnType<typeof pixAiPayload>
-}
-export class PixAiRejectedError extends Error {}
-export class PixAiTerminalError extends Error {}
-export class PixAiUnknownError extends Error {
-  constructor() { super('[PixAI] 提交结果未知：可能已创建任务并扣除额度。请在 PixAI 核对任务，勿重复提交。') }
 }
 class PixAiHttpError extends Error {
   status: number

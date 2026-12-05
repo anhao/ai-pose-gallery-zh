@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { comfyFetch, normalizeComfyBase } from '@/services/aiGenerator'
+import { normalizeComfyBase } from '@/services/aiShared'
 import { t } from '@/i18n'
 
 export type ComfyConnectionState = {
@@ -58,6 +58,8 @@ export function useComfyConnection(baseUrl: string, apiKey: string, enabled: boo
       }
     }
     try {
+      // comfyFetch 属于网络实现，按需加载，避免把生图栈打进入口 chunk
+      const { comfyFetch } = await import('@/services/aiGenerator')
       const response = await comfyFetch(normalizeComfyBase(baseUrl), '/system_stats', { signal: controller.signal }, apiKey, 8000)
       if (!response.ok) {
         publish({ status: 'error', checkedAt: Date.now(), error: response.status === 401 || response.status === 403 ? t('鉴权失败（HTTP {status}），请检查 API Key / 鉴权设置', { status: response.status }) : t('HTTP {status}，请检查 ComfyUI 服务与代理', { status: response.status }) })

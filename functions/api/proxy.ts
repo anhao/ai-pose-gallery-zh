@@ -8,7 +8,7 @@ export interface ProxyEnv {
    * 支持：
    * - 精确域名：`https://api.openai.com`
    * - 通配子域名：`https://*.openai.com`、`https://*.volces.com`
-   * - 全部放行：`*`
+   * 不支持 `*`（全部放行）：它会把白名单退化为开放转发，任何 https 上游都能借该端点出网，因此一律拒绝。
    */
   PROXY_ALLOWED_ORIGINS?: string
 }
@@ -27,7 +27,8 @@ const DEFAULT_ALLOWED_ORIGINS = [
 function matchOriginRule(target: URL, rawRule: string): boolean {
   const rule = rawRule.trim()
   if (!rule) return false
-  if (rule === '*') return true
+  // `*` 会让白名单退化为开放转发（误配 PROXY_ALLOWED_ORIGINS=* 即可代理任意 https 上游），一律拒绝。
+  if (rule === '*') return false
 
   // 支持通配子域名：例如 https://*.openai.com 或 *.openai.com
   const wildcardMatch = rule.match(/^(?:(https?):\/\/)?\*\.([a-z0-9.-]+)(?::(\d+))?(?:\/.*)?$/i)
