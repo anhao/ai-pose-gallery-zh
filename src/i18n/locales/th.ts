@@ -505,6 +505,7 @@ const dict: Record<string, string> = {
   "分辨率 (imageSize)": "ความละเอียด (imageSize)",
   "调用端点 (endpointMode)": "โหมด endpoint (endpointMode)",
   "输出尺寸 (size)": "ขนาดเอาต์พุต (size)",
+  "画幅": "อัตราส่วนภาพ",
   "渲染质量 (quality)": "คุณภาพการเรนเดอร์ (quality)",
   "参考还原度 (input_fidelity)": "ความแม่นยำภาพอ้างอิง (input_fidelity)",
   "当前模型使用默认参考还原度，无需设置此参数。": "โมเดลปัจจุบันใช้ค่าความแม่นยำภาพอ้างอิงเริ่มต้น ไม่ต้องตั้งค่าพารามิเตอร์นี้",

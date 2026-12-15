@@ -12,7 +12,7 @@ after(() => server.close())
 const { generateCharacterImage } = await server.ssrLoadModule('/src/services/aiGenerator.ts')
 const reference = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6ioAAAAASUVORK5CYII='
 
-async function captureRequest(model, endpointMode, inputFidelity = 'high', useProxy = false, customModel = '') {
+async function captureRequest(model, endpointMode, inputFidelity = 'high', useProxy = false, customModel = '', size = '1024x1024') {
   const originalFetch = globalThis.fetch
   const requests = []
   globalThis.fetch = async (url, init) => {
@@ -27,7 +27,7 @@ async function captureRequest(model, endpointMode, inputFidelity = 'high', usePr
       config: {
         activeProvider: 'gpt', providers: { gpt: { model, customModel, baseUrl: 'https://api.openai.com/v1', apiKey: 'test-key' } },
         imagePassMode: 'url', sendStitchedSheet: false, useProxy,
-        gptParams: { endpointMode, inputFidelity, size: '1024x1024', quality: 'low', background: 'auto', outputFormat: 'png', moderation: 'auto' },
+        gptParams: { endpointMode, inputFidelity, size, quality: 'low', background: 'auto', outputFormat: 'png', moderation: 'auto' },
       },
     })
     assert.equal(result.imageUrl, reference)
@@ -40,6 +40,18 @@ async function captureRequest(model, endpointMode, inputFidelity = 'high', usePr
 
 const endpoints = ['images_edits_json', 'images_edits', 'responses']
 for (const endpoint of endpoints) {
+  test(`${endpoint}: respects the selected size and falls back to auto for older models`, async () => {
+    for (const [model, size, expected] of [
+      ['gpt-image-2', '3840x2160', '3840x2160'],
+      ['gpt-image-2', 'auto', undefined],
+      ['gpt-image-1.5', '3840x2160', undefined],
+      ['gpt-image-1', '1024x1536', '1024x1536'],
+    ]) {
+      const { payload } = await captureRequest(model, endpoint, 'high', false, '', size)
+      assert.equal((endpoint === 'responses' ? payload.tools[0] : payload).size, expected)
+    }
+  })
+
   for (const model of ['gpt-image-2', 'gpt-image-2-2026-04-21', 'gpt-image-2.5', 'gpt-image-2.5-sunburst', 'gpt-image-2.5-flare-2026-09-08', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'chatgpt-image-latest', 'custom-alias']) {
     test(`${endpoint}: ${model} omits input_fidelity even with saved high/low settings`, async () => {
       for (const setting of ['high', 'low']) {
@@ -79,6 +91,7 @@ test('custom GPT model uses the resolved model ID through the proxy', async () =
 test('chat compatibility endpoint remains unchanged', async () => {
   const { url, payload } = await captureRequest('gpt-image-2.5-sunburst', 'chat')
   assert.equal(url, 'https://api.openai.com/v1/chat/completions')
+  assert.equal(Object.hasOwn(payload, 'size'), false)
   assert.equal(Object.hasOwn(payload, 'input_fidelity'), false)
   assert.deepEqual(payload.modalities, ['text', 'image'])
 })

@@ -49,7 +49,7 @@ export const DEFAULT_API_CONFIG: ApiConfig = {
   pixaiParams: { ...DEFAULT_PIXAI_PARAMS },
   gptParams: {
     endpointMode: 'images_edits_json',
-    size: '1024x1536',
+    size: '768x1024',
     quality: 'high',
     inputFidelity: 'high',
     background: 'auto',
