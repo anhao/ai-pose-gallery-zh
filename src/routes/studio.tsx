@@ -32,6 +32,7 @@ import { type ChangeEvent, type DragEvent, useEffect, useMemo, useRef, useState 
 import { toast } from '@/lib/notifications'
 import { costumesQuery, portraitsQuery, posesQuery } from '@/api/gallery'
 import { Field, Section } from '@/components/common/FormSection'
+import { GenerationControls } from '@/components/studio/GenerationControls'
 import { ComfyConnectionStatus } from '@/components/studio/ComfyConnectionStatus'
 import { WorkflowParameters } from '@/components/studio/WorkflowParameters'
 import { applyWorkflowOverrides, validateReferenceCombinations, workflowIdentity } from '@/lib/comfyWorkflowParameters'
@@ -1476,23 +1477,10 @@ function StudioPage() {
               className="bg-background font-mono text-xs leading-relaxed"
             />
 
-            <Button
-              onClick={handleGenerate}
+            <GenerationControls
+              onGenerate={handleGenerate}
               disabled={!hydrated || !!activeTask || isGenerating || uploadingSlot !== null}
-              className="h-11 w-full text-sm font-semibold"
-            >
-              {isGenerating ? (
-                <>
-                  <LoaderCircleIcon className="size-4 animate-spin" />
-                  {t('生成中…')}
-                </>
-              ) : (
-                <>
-                  <SparklesIcon className="size-4" />
-                  {t('生成角色图')}
-                </>
-              )}
-            </Button>
+            />
           </Section>
         </div>
 
