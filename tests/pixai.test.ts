@@ -93,6 +93,17 @@ test('persistence failure prevents submission, and failed task persistence repor
   assert.equal(creates, 1)
 })
 
+test('resume asks for a missing PixAI key before polling or backing off', async () => {
+  globalThis.fetch = async () => assert.fail('unexpected task query')
+  for (const apiKey of ['', '   ']) {
+    await assert.rejects(resumePixAiTask({
+      task,
+      apiKey,
+      onProgress: () => assert.fail('missing configuration should not trigger a retry'),
+    }), /API Key/)
+  }
+})
+
 test('resume only queries original task, reports terminal states and preserves download errors', async () => {
   globalThis.fetch = (async (_url, init) => { assert.equal(init?.method, undefined); assert.ok(new Headers(init?.headers).get('x-target-url')!.endsWith('/task/task-1')); return json({ status: 'failed' }) }) as typeof fetch
   await assert.rejects(resumePixAiTask({ task, apiKey: 'key' }), PixAiTerminalError)
