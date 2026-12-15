@@ -1,4 +1,5 @@
 import type { ApiConfig, CharacterLayout, CharacterReference, CharacterSlot, ComfyUiParams, ExtraReferenceImage, PoseItem, RecipeState } from '@/types/gallery'
+import { t } from '@/i18n'
 import { parseParameterWorkflow, workflowIdentity } from './comfyWorkflowParameters'
 import { poseImagePath } from './recipeImages'
 
@@ -92,8 +93,8 @@ export function recipeReferences(recipe: RecipeState, workflowImages: ExtraRefer
 
 export function characterRecipeErrors(recipe: RecipeState, config?: Pick<ApiConfig, 'activeProvider' | 'comfyuiParams'>): string[] {
   if (!isDualCharacter(recipe)) return []
-  const errors = recipeCharacters(recipe).filter((character) => !character.portrait).map((character) => `请为${character.label}选择或上传人像`)
-  if (config?.activeProvider === 'pixai') errors.unshift('PixAI 当前接入固定使用人像、服装、姿势三图，暂不支持双角色。请切换其他接口或使用单人模式')
+  const errors = recipeCharacters(recipe).filter((character) => !character.portrait).map((character) => t('请为{character}选择或上传人像', { character: t(character.label) }))
+  if (config?.activeProvider === 'pixai') errors.unshift(t('PixAI 当前接入固定使用人像、服装、姿势三图，暂不支持双角色。请切换其他接口或使用单人模式'))
   if (config?.activeProvider === 'comfyui') {
     const cp = config.comfyuiParams
     const mappings = [
@@ -104,9 +105,9 @@ export function characterRecipeErrors(recipe: RecipeState, config?: Pick<ApiConf
       { label: '共享姿势', id: cp.poseNodeId, required: Boolean(recipe.pose) },
       { label: '参考拼图', id: cp.stitchedNodeId, required: false },
     ]
-    for (const entry of mappings.filter((item) => item.required && (!item.id || item.id === 'none'))) errors.push(`双人工作流需要映射${entry.label}节点`)
+    for (const entry of mappings.filter((item) => item.required && (!item.id || item.id === 'none'))) errors.push(t('双人工作流需要映射{label}节点', { label: t(entry.label) }))
     const ids = mappings.filter((item) => item.id && item.id !== 'none').map((item) => item.id)
-    if (new Set(ids).size !== ids.length) errors.push('双人工作流的人像、服装、姿势和拼图必须映射到不同的图片节点')
+    if (new Set(ids).size !== ids.length) errors.push(t('双人工作流的人像、服装、姿势和拼图必须映射到不同的图片节点'))
   }
   return errors
 }

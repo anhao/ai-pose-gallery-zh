@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { CHARACTER_LAYOUTS, characterRecipeErrors, characterReferences, isDualCharacter, recipeCharacters, recipeReferences, restoreRecipe, withCharacterReferences, withRecipePose } from '../src/lib/recipeCharacters'
 import { recipeBackup } from '../src/lib/recipeImages'
 import { durableRecipe } from '../src/lib/persistentImages'
+import { setLang } from '../src/i18n'
 import { comparisonReferences } from '../src/lib/comparisonReferences'
 import type { ApiConfig, CostumeItem, GenerationHistoryItem, PortraitItem, PoseItem, RecipeState } from '../src/types/gallery'
 
@@ -126,4 +127,22 @@ test('history comparison includes the saved A/B identities, outfits and position
   assert.equal(refs[2].url, '/img/portrait/bob.webp')
   assert.match(refs[0].label, /角色 A/)
   assert.match(refs[2].label, /角色 B/)
+})
+
+test('localized history and validation keep the original image order and model labels', async () => {
+  const recipe = dual()
+  const original = recipeReferences(recipe)
+  const history = { provider: 'gpt', snapshot: { recipe } } as GenerationHistoryItem
+  try {
+    for (const [lang, actor] of [['en', 'Character B'], ['th', 'ตัวละคร B']] as const) {
+      await setLang(lang)
+      const refs = comparisonReferences(history)
+      assert.deepEqual(refs.map(ref => ref.id), original.map(ref => ref.id))
+      assert.ok(refs[2].label.includes(actor))
+      assert.ok(characterRecipeErrors({ ...recipe, secondaryCharacter: undefined })[0].includes(actor))
+      assert.deepEqual(recipeReferences(recipe), original)
+    }
+  } finally {
+    await setLang('zh')
+  }
 })
