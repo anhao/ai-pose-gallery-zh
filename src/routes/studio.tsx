@@ -969,7 +969,7 @@ function StudioPage() {
               <Field label={t('输出比例')}>
                 <Select value={apiConfig.imagineArtParams.aspectRatio} onValueChange={(value) => updateImagineArtParams({ aspectRatio: value as typeof apiConfig.imagineArtParams.aspectRatio })}>
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>{['auto', '3:4', '1:1', '2:3', '3:2', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'].map((value) => <SelectItem key={value} value={value}>{value === 'auto' ? t('自动（跟随参考图）') : value}</SelectItem>)}</SelectContent>
+                  <SelectContent>{(apiConfig.providers.imagineart.model === 'imagineart-2.0' ? ['3:4', '1:1', '2:3', '3:2', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'] : ['auto', '3:4', '1:1', '2:3', '3:2', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9']).map((value) => <SelectItem key={value} value={value}>{value === 'auto' ? t('自动（跟随参考图）') : value}</SelectItem>)}</SelectContent>
                 </Select>
               </Field>
             )}

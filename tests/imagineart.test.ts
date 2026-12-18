@@ -30,8 +30,10 @@ test('ordered references, catalog-only payload, and unsupported combinations rej
   assert.throws(() => imagineArtPayload('test', DEFAULT_IMAGINEART_PARAMS, ['https://a.test/1.png'], IMAGINEART_TEXT_MODEL), /不接受参考图/)
   assert.throws(() => imagineArtPayload('x'.repeat(2001), DEFAULT_IMAGINEART_PARAMS, ['https://a.test/1.png']), /2000/)
   assert.throws(() => imagineArtBaseUrl('https://attacker.test/v1'), /官方/)
-  const text = imagineArtPayload('a cat', { aspectRatio: 'auto' }, [], IMAGINEART_TEXT_MODEL)
-  assert.ok(!('aspect_ratio' in text.input) && !('image_urls' in text.input))
+  assert.throws(() => imagineArtPayload('a cat', { aspectRatio: 'auto' }, [], IMAGINEART_TEXT_MODEL), /自动比例/)
+  const text = imagineArtPayload('a cat', { aspectRatio: '1:1' }, [], IMAGINEART_TEXT_MODEL)
+  assert.equal(text.input.aspect_ratio, '1:1')
+  assert.ok(!('image_urls' in text.input))
 })
 
 test('gallery references pass through as public URLs; submit, poll, download without key on the CDN', async () => {

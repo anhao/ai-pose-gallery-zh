@@ -586,6 +586,7 @@ const dict: Record<string, string> = {
   "[ImagineArt] 不支持的输出比例": "[ImagineArt] Unsupported aspect ratio",
   "[ImagineArt] imagineart-2.0-edit 需要 1–3 张参考图": "[ImagineArt] imagineart-2.0-edit needs 1-3 reference images",
   "[ImagineArt] imagineart-2.0 不接受参考图，请改用 imagineart-2.0-edit": "[ImagineArt] imagineart-2.0 does not accept reference images; use imagineart-2.0-edit instead",
+  "[ImagineArt] imagineart-2.0 不支持自动比例，请选择具体比例或改用 imagineart-2.0-edit": "[ImagineArt] imagineart-2.0 does not support the auto aspect ratio; pick a ratio or use imagineart-2.0-edit",
   "[ImagineArt] 请配置 API Key": "[ImagineArt] Please configure API Key",
   "[ImagineArt] 下载结果不是有效图片；请恢复任务重试": "[ImagineArt] Downloaded result is not a valid image; resume the task and retry",
   "[ImagineArt] 图片保存失败，请恢复任务重试": "[ImagineArt] Failed to save image; resume the task and retry",

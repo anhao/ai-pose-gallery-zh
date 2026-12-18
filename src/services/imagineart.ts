@@ -66,8 +66,10 @@ export function imagineArtPayload(prompt: string, params: ImagineArtParams, imag
   if (model === IMAGINEART_MODEL && (imageUrls.length < 1 || imageUrls.length > 3)) throw new Error('[ImagineArt] imagineart-2.0-edit 需要 1–3 张参考图')
   if (model === IMAGINEART_TEXT_MODEL && imageUrls.length) throw new Error('[ImagineArt] imagineart-2.0 不接受参考图，请改用 imagineart-2.0-edit')
   // Only catalog fields: the API rejects unknown input fields with a 400.
-  // `auto` exists on the edit model only, so omit it for the text model.
-  const aspectRatio = model === IMAGINEART_TEXT_MODEL && params.aspectRatio === 'auto' ? undefined : params.aspectRatio
+  // `auto` exists on the edit model only; reject it for the text model
+  // instead of silently substituting the API default ratio.
+  if (model === IMAGINEART_TEXT_MODEL && params.aspectRatio === 'auto') throw new Error('[ImagineArt] imagineart-2.0 不支持自动比例，请选择具体比例或改用 imagineart-2.0-edit')
+  const aspectRatio = params.aspectRatio
   return {
     model,
     input: {
