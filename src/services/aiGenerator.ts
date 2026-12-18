@@ -1,8 +1,10 @@
 import { generateWithPixAi, PIXAI_MODELS, type PixAiTaskHandle, type PreparedPixAiGeneration } from './pixai'
+import { generateWithImagineArt, IMAGINEART_MODELS, type ImagineArtTaskHandle, type PreparedImagineArtGeneration } from './imagineart'
 import type { ApiConfig, ExtraReferenceImage, ImageProviderId, RecipeState } from '@/types/gallery'
 import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
 import { applyWorkflowOverrides, getWorkflowImages, validateReferenceCombinations, workflowIdentity, type ComfyObjectInfo } from '@/lib/comfyWorkflowParameters'
-import { poseImagePath, referenceImageUrl } from '@/lib/recipeImages'
+import { poseImagePath, referenceImageUrl, toPublicHttpsUrl } from '@/lib/recipeImages'
+export { toPublicHttpsUrl } from '@/lib/recipeImages'
 import qwen2509ThreeImageWorkflow from '@/workflows/qwen_image_edit_2509_3img.api.json'
 
 export interface ProviderModelOption {
@@ -92,6 +94,12 @@ export const PROVIDER_META: Record<
     defaultBaseUrl: 'https://api.pixai.art',
     docUrl: 'https://platform.pixai.art/en/docs/api-v2/image/createImage',
     models: PIXAI_MODELS,
+  },
+  imagineart: {
+    id: 'imagineart', name: 'ImagineArt', shortName: 'ImagineArt',
+    defaultBaseUrl: 'https://api.imagine.art/v1',
+    docUrl: 'https://platform.imagine.art/docs',
+    models: IMAGINEART_MODELS,
   },
   comfyui: {
     id: 'comfyui',
@@ -344,43 +352,6 @@ export async function stitchRecipeCanvas(recipe: RecipeState): Promise<string> {
   })
 
   return canvas.toDataURL('image/jpeg', 0.92)
-}
-
-// 将本地相对路径自动解析为公网可访问的 HTTPS URL
-// - 若当前站点已部署在公网 HTTPS 域名，优先使用当前站点 URL
-// - 若在 localhost 本地开发，自动映射为三大图库对应的 Cloudflare Pages 公网源站 CDN URL
-export function toPublicHttpsUrl(src: string): string {
-  if (/^https?:\/\//i.test(src) || src.startsWith('data:')) return src
-  const clean = src.replace(/^\/+/, '')
-
-  if (
-    typeof window !== 'undefined' &&
-    window.location.protocol === 'https:' &&
-    !['localhost', '127.0.0.1'].includes(window.location.hostname)
-  ) {
-    return `${window.location.origin}/${clean}`
-  }
-
-  // 本地开发态自动映射为源站 Cloudflare Pages 公网 HTTPS 地址，方便云端生图接口直接拉取
-  if (clean.startsWith('img/portrait/')) {
-    const filename = clean.slice('img/portrait/'.length).replace(/\.webp$/i, '.png')
-    return `https://ai-portrait-gallery.pages.dev/img/${filename}`
-  }
-  if (clean.startsWith('thumbs/portrait/')) {
-    return `https://ai-portrait-gallery.pages.dev/thumbs/${clean.slice('thumbs/portrait/'.length)}`
-  }
-  if (clean.startsWith('img/costume/') || clean.startsWith('thumbs/costume/')) {
-    return `https://ai-costume-gallery.pages.dev/${clean}`
-  }
-  if (clean.startsWith('img/depth/')) {
-    const filename = clean.slice('img/depth/'.length).replace(/\.webp$/i, '.png')
-    return `https://ai-pose-depth-gallery.pages.dev/img/${filename}`
-  }
-  if (clean.startsWith('thumbs/depth/')) {
-    const filename = clean.slice('thumbs/depth/'.length).replace(/\.webp$/i, '.jpg')
-    return `https://ai-pose-depth-gallery.pages.dev/thumbs/${filename}`
-  }
-  return `https://ai-pose-gallery.pages.dev/${clean}`
 }
 
 async function srcToPngDataUrl(src: string): Promise<string> {
@@ -1549,8 +1520,8 @@ export async function generateCharacterImage(params: {
   prompt: string
   config: ApiConfig
   onProgress?: (p: GenerationProgress) => void
-  onSubmitting?: (prepared?: PreparedComfyGeneration | PreparedPixAiGeneration) => Promise<void>
-  onSubmitted?: (task: ComfyTaskHandle | PixAiTaskHandle) => Promise<void>
+  onSubmitting?: (prepared?: PreparedComfyGeneration | PreparedPixAiGeneration | PreparedImagineArtGeneration) => Promise<void>
+  onSubmitted?: (task: ComfyTaskHandle | PixAiTaskHandle | ImagineArtTaskHandle) => Promise<void>
   signal?: AbortSignal
 }): Promise<{ imageUrl: string; modelUsed: string; providerUsed: ImageProviderId }> {
   const { recipe, prompt, config, onProgress } = params
@@ -1563,6 +1534,7 @@ export async function generateCharacterImage(params: {
   }
 
   if (provider === 'pixai') return generateWithPixAi(params)
+  if (provider === 'imagineart') return generateWithImagineArt(params)
 
   const rawSources = [
     recipe.portrait && (recipe.portrait.原图 || recipe.portrait.缩略图),

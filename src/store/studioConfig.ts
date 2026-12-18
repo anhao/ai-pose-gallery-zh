@@ -1,11 +1,12 @@
 import type { ApiConfig, ImageProviderId } from '@/types/gallery'
 import { PROVIDER_META, DEFAULT_COMFY_PRESET, COMFYUI_WORKFLOW_TEMPLATES } from '@/services/aiGenerator'
 import { DEFAULT_PIXAI_PARAMS, PIXAI_MODEL, PIXAI_MODELS } from '@/services/pixai'
+import { DEFAULT_IMAGINEART_PARAMS, IMAGINEART_MODEL, IMAGINEART_MODELS } from '@/services/imagineart'
 
 const COMFY_CONFIG_VERSION = 3
 
 export const shouldEnableProxyByDefault = (provider?: ImageProviderId) =>
-  provider === 'qwen' || provider === 'doubao' || provider === 'pixai'
+  provider === 'qwen' || provider === 'doubao' || provider === 'pixai' || provider === 'imagineart'
 
 export const DEFAULT_API_CONFIG: ApiConfig = {
   activeProvider: 'gemini',
@@ -15,6 +16,7 @@ export const DEFAULT_API_CONFIG: ApiConfig = {
   sendStitchedSheet: false,
   providers: {
     pixai: { baseUrl: PROVIDER_META.pixai.defaultBaseUrl, apiKey: '', model: PIXAI_MODEL, customModel: '' },
+    imagineart: { baseUrl: PROVIDER_META.imagineart.defaultBaseUrl, apiKey: '', model: IMAGINEART_MODEL, customModel: '' },
     gemini: {
       baseUrl: PROVIDER_META.gemini.defaultBaseUrl,
       apiKey: '',
@@ -47,6 +49,7 @@ export const DEFAULT_API_CONFIG: ApiConfig = {
     },
   },
   pixaiParams: { ...DEFAULT_PIXAI_PARAMS },
+  imagineArtParams: { ...DEFAULT_IMAGINEART_PARAMS },
   gptParams: {
     endpointMode: 'images_edits_json',
     size: '1024x1536',
@@ -135,12 +138,14 @@ export function mergeStoredConfig(raw: unknown): ApiConfig {
       qwen: { ...DEFAULT_API_CONFIG.providers.qwen, ...obj.providers?.qwen },
       doubao: { ...DEFAULT_API_CONFIG.providers.doubao, ...obj.providers?.doubao },
       pixai: { ...DEFAULT_API_CONFIG.providers.pixai, ...obj.providers?.pixai, model: PIXAI_MODELS.some((entry) => entry.value === obj.providers?.pixai?.model) ? obj.providers!.pixai.model : PIXAI_MODEL, customModel: '' },
+      imagineart: { ...DEFAULT_API_CONFIG.providers.imagineart, ...obj.providers?.imagineart, model: IMAGINEART_MODELS.some((entry) => entry.value === obj.providers?.imagineart?.model) ? obj.providers!.imagineart.model : IMAGINEART_MODEL, customModel: '' },
       comfyui: comfy.provider,
     },
     gptParams: { ...DEFAULT_API_CONFIG.gptParams, ...obj.gptParams },
     geminiParams: { ...DEFAULT_API_CONFIG.geminiParams, ...obj.geminiParams },
     qwenParams: { ...DEFAULT_API_CONFIG.qwenParams, ...obj.qwenParams },
     doubaoParams: { ...DEFAULT_API_CONFIG.doubaoParams, ...obj.doubaoParams },
+    imagineArtParams: { ...DEFAULT_IMAGINEART_PARAMS, ...obj.imagineArtParams },
     pixaiParams: { ...DEFAULT_PIXAI_PARAMS, ...obj.pixaiParams, mode: obj.providers?.pixai?.model !== '2050048243034896798' && ['default', 'pro', 'ultra'].includes(obj.pixaiParams?.mode || '') ? obj.pixaiParams!.mode : 'default' },
     comfyuiParams: comfy.params,
   }
