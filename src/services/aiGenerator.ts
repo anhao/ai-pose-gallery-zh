@@ -1,5 +1,6 @@
 import { generateWithPixAi, type PreparedPixAiGeneration } from './pixai'
 import type { ApiConfig, ImageProviderId, RecipeState } from '@/types/gallery'
+import { resolveGptSize } from '@/lib/gptImageSizes'
 import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
 import { applyWorkflowOverrides, getWorkflowImages, validateReferenceCombinations, workflowIdentity, type ComfyObjectInfo } from '@/lib/comfyWorkflowParameters'
 import { poseImagePath } from '@/lib/recipeImages'
@@ -928,6 +929,7 @@ export async function generateCharacterImage(params: {
   if (provider === 'gpt') {
     const g = config.gptParams
     const inputFidelity = getGptInputFidelity(model, g.inputFidelity)
+    const size = resolveGptSize(model, g.size)
     const v1 = baseUrl.endsWith('/v1') ? baseUrl : `${baseUrl}/v1`
 
     if (g.endpointMode === 'images_edits_json') {
@@ -937,7 +939,7 @@ export async function generateCharacterImage(params: {
         prompt,
         images: allImageRefs.map((ref) => ({ image_url: ref })),
       }
-      if (g.size !== 'auto') payload.size = g.size
+      if (size !== 'auto') payload.size = size
       if (g.quality !== 'auto') payload.quality = g.quality
       if (inputFidelity) payload.input_fidelity = inputFidelity
       if (g.background !== 'auto') payload.background = g.background
@@ -965,7 +967,7 @@ export async function generateCharacterImage(params: {
       allImageRefs.forEach((du, i) => {
         fd.append('image[]', dataUrlToBlob(du), `ref_${i + 1}.png`)
       })
-      if (g.size !== 'auto') fd.append('size', g.size)
+      if (size !== 'auto') fd.append('size', size)
       if (g.quality !== 'auto') fd.append('quality', g.quality)
       if (inputFidelity) fd.append('input_fidelity', inputFidelity)
       if (g.background !== 'auto') fd.append('background', g.background)
@@ -989,7 +991,7 @@ export async function generateCharacterImage(params: {
         { type: 'input_text', text: prompt },
       ]
       const toolCfg: Record<string, any> = { type: 'image_generation' }
-      if (g.size !== 'auto') toolCfg.size = g.size
+      if (size !== 'auto') toolCfg.size = size
       if (g.quality !== 'auto') toolCfg.quality = g.quality
       if (g.background !== 'auto') toolCfg.background = g.background
       if (inputFidelity) toolCfg.input_fidelity = inputFidelity

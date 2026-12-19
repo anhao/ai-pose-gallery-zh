@@ -505,6 +505,7 @@ const dict: Record<string, string> = {
   "分辨率 (imageSize)": "Resolution (imageSize)",
   "调用端点 (endpointMode)": "Endpoint (endpointMode)",
   "输出尺寸 (size)": "Output size (size)",
+  "画幅": "Aspect ratio",
   "渲染质量 (quality)": "Render quality (quality)",
   "参考还原度 (input_fidelity)": "Reference fidelity (input_fidelity)",
   "当前模型使用默认参考还原度，无需设置此参数。": "Current model uses default reference fidelity; no need to set this parameter.",
