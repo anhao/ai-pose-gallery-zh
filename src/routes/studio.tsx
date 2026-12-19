@@ -32,7 +32,9 @@ import { type ChangeEvent, type DragEvent, useEffect, useMemo, useRef, useState 
 import { toast } from '@/lib/notifications'
 import { costumesQuery, portraitsQuery, posesQuery } from '@/api/gallery'
 import { Field, Section } from '@/components/common/FormSection'
+import { GenerationControls } from '@/components/studio/GenerationControls'
 import { ComfyConnectionStatus } from '@/components/studio/ComfyConnectionStatus'
+import { GptSizeFields } from '@/components/studio/GptSizeFields'
 import { WorkflowParameters } from '@/components/studio/WorkflowParameters'
 import { applyWorkflowOverrides, validateReferenceCombinations, workflowIdentity } from '@/lib/comfyWorkflowParameters'
 import { PageHeader } from '@/components/common/PageHeader'
@@ -1185,22 +1187,9 @@ function StudioPage() {
                         </SelectContent>
                       </Select>
                     </Field>
-                    <Field label={t('输出尺寸 (size)')}>
-                      <Select
-                        value={apiConfig.gptParams.size}
-                        onValueChange={(v) => updateGptParams({ size: v as GptParams['size'] })}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="1024x1536">1024x1536</SelectItem>
-                          <SelectItem value="1024x1024">1024x1024</SelectItem>
-                          <SelectItem value="1536x1024">1536x1024</SelectItem>
-                          <SelectItem value="auto">auto</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </Field>
+                    {apiConfig.gptParams.endpointMode !== 'chat' && (
+                      <GptSizeFields model={gptModel} size={apiConfig.gptParams.size} onChange={size => updateGptParams({ size })} />
+                    )}
                     <Field label={t('渲染质量 (quality)')}>
                       <Select
                         value={apiConfig.gptParams.quality}
@@ -1486,23 +1475,10 @@ function StudioPage() {
               className="bg-background font-mono text-xs leading-relaxed"
             />
 
-            <Button
-              onClick={handleGenerate}
+            <GenerationControls
+              onGenerate={handleGenerate}
               disabled={!hydrated || !!activeTask || isGenerating || uploadingSlot !== null}
-              className="h-11 w-full text-sm font-semibold"
-            >
-              {isGenerating ? (
-                <>
-                  <LoaderCircleIcon className="size-4 animate-spin" />
-                  {t('生成中…')}
-                </>
-              ) : (
-                <>
-                  <SparklesIcon className="size-4" />
-                  {t('生成角色图')}
-                </>
-              )}
-            </Button>
+            />
           </Section>
         </div>
 

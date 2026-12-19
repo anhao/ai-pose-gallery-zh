@@ -1,34 +1,39 @@
 import type { ApiConfig, ImagineArtParams, RecipeState } from '@/types/gallery'
-import { poseImagePath, referenceImageUrl, toPublicHttpsUrl } from '@/lib/recipeImages'
+import { poseImagePath, referenceImageUrl } from '@/lib/recipeImages'
 import { pixAiImageMime } from './pixai'
-import type { GenerationProgress } from './aiGenerator'
+import {
+  IMAGINEART_BASE_URL,
+  IMAGINEART_MODEL,
+  IMAGINEART_MODELS,
+  ImagineArtRejectedError,
+  ImagineArtTerminalError,
+  ImagineArtUnknownError,
+  toPublicHttpsUrl,
+} from './aiShared'
+import type {
+  GenerationProgress,
+  ImagineArtTaskHandle,
+} from './aiShared'
+export {
+  DEFAULT_IMAGINEART_PARAMS,
+  IMAGINEART_MODEL,
+  IMAGINEART_MODELS,
+  IMAGINEART_BASE_URL,
+  ImagineArtRejectedError,
+  ImagineArtTerminalError,
+  ImagineArtUnknownError,
+} from './aiShared'
+export type {
+  ImagineArtTaskHandle,
+} from './aiShared'
 
-export const IMAGINEART_MODEL = 'imagineart-2.0-edit'
-export const IMAGINEART_MODELS = [
-  { value: IMAGINEART_MODEL, label: 'imagineart-2.0-edit（参考图）' },
-]
-export const IMAGINEART_BASE_URL = 'https://api.imagine.art/v1'
-export const DEFAULT_IMAGINEART_PARAMS: ImagineArtParams = { aspectRatio: '3:4' }
 const ASPECT_RATIOS = ['auto', '1:1', '9:16', '16:9', '4:3', '3:4', '2:3', '3:2', '21:9', '4:5', '5:4']
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
-export interface ImagineArtTaskHandle {
-  provider: 'imagineart'
-  taskId: string
-  baseUrl: string
-  model: string
-  submittedAt: number
-  useProxy: boolean
-}
 export interface PreparedImagineArtGeneration {
   provider: 'imagineart'
   baseUrl: string
   payload: ReturnType<typeof imagineArtPayload>
-}
-export class ImagineArtRejectedError extends Error {}
-export class ImagineArtTerminalError extends Error {}
-export class ImagineArtUnknownError extends Error {
-  constructor() { super('[ImagineArt] 提交结果未知：可能已创建任务并扣除额度。请在 ImagineArt 核对任务，勿重复提交。') }
 }
 class ImagineArtHttpError extends Error {
   status: number

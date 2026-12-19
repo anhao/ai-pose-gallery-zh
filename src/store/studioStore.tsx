@@ -1,6 +1,6 @@
-import { PIXAI_MODEL, PixAiRejectedError, PixAiTerminalError, resumePixAiTask, } from '@/services/pixai'
-import { ImagineArtRejectedError, ImagineArtTerminalError, resumeImagineArtTask } from '@/services/imagineart'
+import { PIXAI_MODEL, PixAiRejectedError, PixAiTerminalError, ImagineArtRejectedError, ImagineArtTerminalError } from '@/services/aiShared'
 import { DEFAULT_API_CONFIG, mergeStoredConfig, shouldEnableProxyByDefault } from './studioConfig'
+import { GenerationBatch, type BatchProgress, type BatchSize, type GenerationOutcome } from '@/lib/generationBatch'
 import { migrateActiveTask, taskHistoryId, type ActiveTask } from '@/lib/generationTask'
 import { createContext, type ReactNode, useContext, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { toast } from '@/lib/notifications'
@@ -23,14 +23,12 @@ import { recipeBackup } from '@/lib/recipeImages'
 import { randomSlot, type RandomScope, type ReferencePools, type ReferenceSlot } from '@/lib/randomRecipe'
 import {
   buildRecipePrompt,
-  generateCharacterImage,
-  resumeComfyTask,
   ComfyTaskError,
   ComfySubmissionRejectedError,
   type GenerationProgress,
   PROVIDER_META,
   stitchRecipeCanvas,
-} from '@/services/aiGenerator'
+} from '@/services/aiShared'
 import type {
   ApiConfig,
   ComfyUiParams,
@@ -86,6 +84,12 @@ interface StudioContextValue {
   generationProgress: GenerationProgress | null
   generationError: string
   startGeneration: (overridePrompt?: string) => Promise<void>
+  batchSize: BatchSize
+  setBatchSize: (count: BatchSize) => void
+  batch: BatchProgress | null
+  pauseBatch: () => void
+  resumeBatch: () => void
+  cancelBatch: () => void
   refreshStitchPreview: () => Promise<void>
   setPortrait: (item: PortraitItem | null) => void
   setCostume: (item: CostumeItem | null) => void
@@ -184,6 +188,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [generationProgress, setGenerationProgress] = useState<GenerationProgress | null>(null)
   const [generationError, setGenerationError] = useState('')
   const isGeneratingRef = useRef(false)
+  const [batchSize, setBatchSize] = useState<BatchSize>(1)
+  const batchRef = useRef<GenerationBatch | null>(null)
+  const [batch, setBatch] = useState<BatchProgress | null>(null)
   const [activeTask, setActiveTask] = useState<ActiveTask | null>(null)
   const activeTaskRef = useRef<ActiveTask | null>(null)
   const trackingRef = useRef<AbortController | null>(null)
@@ -524,11 +531,18 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     trackingRef.current = controller
     try {
       await saveActive({ ...record, paused: false })
-      const result = record.task.provider === 'pixai'
-        ? await resumePixAiTask({ task: record.task, apiKey: apiConfig.providers.pixai.apiKey, onProgress: setGenerationProgress, signal: controller.signal })
-        : record.task.provider === 'imagineart'
-        ? await resumeImagineArtTask({ task: record.task, apiKey: apiConfig.providers.imagineart.apiKey, onProgress: setGenerationProgress, signal: controller.signal })
-        : await resumeComfyTask({ task: record.task, apiKey: apiConfig.providers.comfyui.apiKey, timeoutSec: apiConfig.comfyuiParams.timeoutSec, onProgress: setGenerationProgress, signal: controller.signal })
+      // provider 客户端只在真正恢复任务时按需加载，避免进入入口 chunk
+      let result: { imageUrl: string; modelUsed: string; providerUsed: ImageProviderId }
+      if (record.task.provider === 'pixai') {
+        const { resumePixAiTask } = await import('@/services/pixai')
+        result = await resumePixAiTask({ task: record.task, apiKey: apiConfig.providers.pixai.apiKey, onProgress: setGenerationProgress, signal: controller.signal })
+      } else if (record.task.provider === 'imagineart') {
+        const { resumeImagineArtTask } = await import('@/services/imagineart')
+        result = await resumeImagineArtTask({ task: record.task, apiKey: apiConfig.providers.imagineart.apiKey, onProgress: setGenerationProgress, signal: controller.signal })
+      } else {
+        const { resumeComfyTask } = await import('@/services/aiGenerator')
+        result = await resumeComfyTask({ task: record.task, apiKey: apiConfig.providers.comfyui.apiKey, timeoutSec: apiConfig.comfyuiParams.timeoutSec, onProgress: setGenerationProgress, signal: controller.signal })
+      }
       controller.signal.throwIfAborted()
       await completeGeneration(result, record, controller.signal)
     } catch (e) {
@@ -572,7 +586,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     return () => { window.removeEventListener('online', resume); document.removeEventListener('visibilitychange', resume) }
   }, [idbHydrated, apiConfig.providers.comfyui.apiKey, apiConfig.providers.pixai.apiKey, apiConfig.providers.imagineart.apiKey])
   useEffect(() => () => trackingRef.current?.abort(), [])
-  const startGeneration = async (overridePrompt?: string) => {
+  const generateOne = async (overridePrompt: string | undefined, batchSnapshot: Pick<ActiveTask, 'snapshot'>): Promise<GenerationOutcome | undefined> => {
     if (!idbHydrated || isGeneratingRef.current) return
     if (activeTaskRef.current) { toast.error(t('存在待确认任务，请先恢复或明确放弃记录')); return }
     const configSnapshot = apiConfig
@@ -586,10 +600,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     setGenerationProgress(null)
     const controller = new AbortController()
     trackingRef.current = controller
+    let receivedResult = false
     try {
-      record.snapshot = await snapshotGeneration(recipeSnapshot, configSnapshot, finalPrompt)
+      batchSnapshot.snapshot ??= await snapshotGeneration(recipeSnapshot, configSnapshot, finalPrompt)
+      // Keep the submitted workflow or PixAI payload specific to this image.
+      record.snapshot = { ...batchSnapshot.snapshot }
       controller.signal.throwIfAborted()
       if (['comfyui', 'pixai', 'imagineart'].includes(configSnapshot.activeProvider)) await idbWrite(TASK_KEY, null)
+      const { generateCharacterImage } = await import('@/services/aiGenerator')
       const result = await generateCharacterImage({ recipe: recipeSnapshot, prompt: finalPrompt, config: configSnapshot, onProgress: setGenerationProgress, signal: controller.signal,
         onSubmitting: async (prepared) => {
           controller.signal.throwIfAborted()
@@ -609,7 +627,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         },
       })
       controller.signal.throwIfAborted()
+      receivedResult = true
       await completeGeneration(result, record, controller.signal)
+      return 'saved'
     } catch (e) {
       if (controller.signal.aborted) return
       if (e instanceof PixAiRejectedError || e instanceof PixAiTerminalError || e instanceof ImagineArtRejectedError || e instanceof ImagineArtTerminalError || e instanceof ComfySubmissionRejectedError || (e instanceof ComfyTaskError && e.reason === 'failed')) {
@@ -618,7 +638,29 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       const msg = e instanceof Error ? e.message : t('调用失败')
       setGenerationError(msg)
       toast.error(msg.split('\n')[0])
-    } finally { isGeneratingRef.current = false; setIsGenerating(false) }
+      // Recover pending tasks separately and never re-submit an image that failed to save.
+      return activeTaskRef.current || receivedResult ? 'stop' : 'failed'
+    } finally {
+      isGeneratingRef.current = false
+      setIsGenerating(false)
+    }
+  }
+
+  const startGeneration = async (prompt?: string) => {
+    if (batchRef.current || isGeneratingRef.current) return
+    const batchSnapshot = {}
+    if (batchSize === 1) {
+      await generateOne(prompt, batchSnapshot)
+      return
+    }
+    // Capture the same render's recipe, settings and prompt for every request, including retries.
+    const runNext = async () => (await generateOne(prompt, batchSnapshot)) ?? 'stop'
+    const queue = new GenerationBatch(batchSize, runNext, (progress) => {
+      if (!progress) batchRef.current = null
+      setBatch(progress)
+    })
+    batchRef.current = queue
+    await queue.run()
   }
 
   return (
@@ -645,6 +687,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         generationProgress,
         generationError,
         startGeneration,
+        batchSize,
+        setBatchSize,
+        batch,
+        pauseBatch: () => batchRef.current?.pause(),
+        resumeBatch: () => { void batchRef.current?.run() },
+        cancelBatch: () => batchRef.current?.cancel(),
         refreshStitchPreview,
         setPortrait,
         setCostume,

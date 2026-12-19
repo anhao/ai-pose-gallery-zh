@@ -6,7 +6,7 @@ import { costumesQuery, portraitsQuery, posesQuery } from '@/api/gallery'
 import { poseThumbPath, referenceImageUrl } from '@/lib/recipeImages'
 import { workflowIdentity } from '@/lib/comfyWorkflowParameters'
 import { Button } from '@/components/ui/button'
-import { buildRecipePrompt } from '@/services/aiGenerator'
+import { buildRecipePrompt } from '@/services/aiShared'
 import { useStudio } from '@/store/studioStore'
 import { costumeName, portraitStyle, portraitTitle, poseName, t } from '@/i18n'
 

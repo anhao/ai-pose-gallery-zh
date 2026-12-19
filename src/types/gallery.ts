@@ -121,7 +121,7 @@ export interface ComfyUiParams {
 
 export interface GptParams {
   endpointMode: 'images_edits_json' | 'images_edits' | 'responses' | 'chat'
-  size: 'auto' | '1024x1536' | '1024x1024' | '1536x1024'
+  size: import('@/lib/gptImageSizes').GptImageSize
   quality: 'auto' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'
   inputFidelity: 'high' | 'low'
   background: 'auto' | 'opaque' | 'transparent'
