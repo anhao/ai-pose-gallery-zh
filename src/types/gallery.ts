@@ -85,7 +85,7 @@ export interface RecipeState {
   extraImages?: ExtraReferenceImage[]
 }
 
-export type ImageProviderId = 'gemini' | 'gpt' | 'qwen' | 'doubao' | 'comfyui' | 'pixai'
+export type ImageProviderId = 'gemini' | 'gpt' | 'qwen' | 'doubao' | 'comfyui' | 'pixai' | 'imagineart'
 
 export interface ProviderEndpointConfig {
   baseUrl: string
@@ -158,6 +158,10 @@ export interface PixAiParams {
   seed?: number
 }
 
+export interface ImagineArtParams {
+  aspectRatio: 'auto' | '1:1' | '9:16' | '16:9' | '4:3' | '3:4' | '2:3' | '3:2' | '21:9' | '4:5' | '5:4'
+}
+
 export interface ApiConfig {
   activeProvider: ImageProviderId
   imagePassMode: ImagePassMode
@@ -170,6 +174,7 @@ export interface ApiConfig {
   qwenParams: QwenParams
   doubaoParams: DoubaoParams
   pixaiParams: PixAiParams
+  imagineArtParams: ImagineArtParams
   comfyuiParams: ComfyUiParams
 }
 
@@ -191,5 +196,6 @@ export interface GenerationSnapshot {
   settings: Omit<ApiConfig, 'providers'>
   models: Record<ImageProviderId, Pick<ProviderEndpointConfig, 'model' | 'customModel'>>
   submittedPixAiPayload?: Record<string, unknown>
+  submittedImagineArtPayload?: Record<string, unknown>
   submittedWorkflowJson?: string
 }
