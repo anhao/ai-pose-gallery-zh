@@ -120,9 +120,13 @@ export async function preparePixAiImage(src: string, label: string, signal?: Abo
   }
 }
 
+function requirePixAiKey(apiKey: string) {
+  if (!apiKey.trim()) throw new Error('[PixAI] 请配置 API Key')
+}
+
 async function request(baseUrl: string, path: string, apiKey: string, useProxy: boolean, init: RequestInit = {}) {
   pixAiBaseUrl(baseUrl)
-  if (!apiKey.trim()) throw new Error('[PixAI] 请配置 API Key')
+  requirePixAiKey(apiKey)
   const headers = new Headers(init.headers)
   headers.set('Authorization', `Bearer ${apiKey.trim()}`)
   const target = `${baseUrl}${path}`
@@ -148,6 +152,7 @@ export async function resumePixAiTask(params: {
 }) {
   const { task, apiKey, signal, onProgress } = params
   pixAiBaseUrl(task.baseUrl)
+  requirePixAiKey(apiKey)
   const deadline = Date.now() + 600000
   let backoff = 2000
   while (Date.now() < deadline) {
