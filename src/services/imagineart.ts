@@ -4,10 +4,8 @@ import { pixAiImageMime } from './pixai'
 import type { GenerationProgress } from './aiGenerator'
 
 export const IMAGINEART_MODEL = 'imagineart-2.0-edit'
-export const IMAGINEART_TEXT_MODEL = 'imagineart-2.0'
 export const IMAGINEART_MODELS = [
   { value: IMAGINEART_MODEL, label: 'imagineart-2.0-edit（参考图）' },
-  { value: IMAGINEART_TEXT_MODEL, label: 'imagineart-2.0（纯文本）' },
 ]
 export const IMAGINEART_BASE_URL = 'https://api.imagine.art/v1'
 export const DEFAULT_IMAGINEART_PARAMS: ImagineArtParams = { aspectRatio: '3:4' }
@@ -60,15 +58,11 @@ export function imagineArtSources(recipe: RecipeState): string[] {
   return sources
 }
 export function imagineArtPayload(prompt: string, params: ImagineArtParams, imageUrls: string[], model = IMAGINEART_MODEL) {
-  if (!IMAGINEART_MODELS.some((entry) => entry.value === model)) throw new Error('[ImagineArt] 请选择 imagineart-2.0-edit 或 imagineart-2.0')
+  if (!IMAGINEART_MODELS.some((entry) => entry.value === model)) throw new Error('[ImagineArt] 请选择 imagineart-2.0-edit')
   if (!prompt.trim() || prompt.length > 2000) throw new Error('[ImagineArt] 提示词须为 1–2000 字符')
   if (!ASPECT_RATIOS.includes(params.aspectRatio)) throw new Error('[ImagineArt] 不支持的输出比例')
-  if (model === IMAGINEART_MODEL && (imageUrls.length < 1 || imageUrls.length > 3)) throw new Error('[ImagineArt] imagineart-2.0-edit 需要 1–3 张参考图')
-  if (model === IMAGINEART_TEXT_MODEL && imageUrls.length) throw new Error('[ImagineArt] imagineart-2.0 不接受参考图，请改用 imagineart-2.0-edit')
+  if (imageUrls.length < 1 || imageUrls.length > 3) throw new Error('[ImagineArt] imagineart-2.0-edit 需要 1–3 张参考图')
   // Only catalog fields: the API rejects unknown input fields with a 400.
-  // `auto` exists on the edit model only; reject it for the text model
-  // instead of silently substituting the API default ratio.
-  if (model === IMAGINEART_TEXT_MODEL && params.aspectRatio === 'auto') throw new Error('[ImagineArt] imagineart-2.0 不支持自动比例，请选择具体比例或改用 imagineart-2.0-edit')
   const aspectRatio = params.aspectRatio
   return {
     model,

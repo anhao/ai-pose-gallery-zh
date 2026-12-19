@@ -62,7 +62,7 @@
   - **阿里云百炼 Qwen**：`qwen-image-3.0-pro`、`qwen-image-2.1-pro`、`qwen-image-2.0-pro`、`qwen-image-edit-plus`（支持 `multimodal-generation` 多图参考输入、智能改写 `prompt_extend`、水印开关）
   - **字节火山方舟 Doubao**：`doubao-seedream-5-0`、`doubao-seedream-4-5-251128`、`doubao-seedream-4-0-250828`、`doubao-seededit-3-0-i2i-250628`（支持多图融合 `image: [...]`、2K/4K 分辨率）
   - **PixAI**：`Tsubaki.3`、`Tsubaki.3 Flash`（人像/服装/姿势三图上传，任务可恢复查询，见 [docs/pixai.md](docs/pixai.md)）
-  - **ImagineArt**：`imagineart-2.0-edit`（1–3 张参考图，图库图片直传公网地址、本地上传经资产上传）、`imagineart-2.0`（纯文本），异步提交后轮询，刷新可恢复原任务
+  - **ImagineArt**：`imagineart-2.0-edit`（1–3 张参考图，图库图片直传公网地址、本地上传经资产上传），异步提交后轮询，刷新可恢复原任务
   - **本地 ComfyUI 工作流引擎**：支持自动将三合一拼图及单张人像/服装/姿势图上传至本地 ComfyUI（`/upload/image`），注入自定义 API 工作流占位符或自动识别节点提交 `/prompt` 队列并轮询取回成品图；支持导入/导出通用 `.api.json` 工作流模板。
 - **跨页面后台生图 & IndexedDB 历史记录**：切换页面不会中断正在进行的生图请求；生成结果自动存入浏览器 IndexedDB（避免 `localStorage` 容量限制），支持复用提示词与原图下载。
 

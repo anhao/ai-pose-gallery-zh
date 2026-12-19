@@ -219,7 +219,7 @@ function SettingsPage() {
 
       {/* 全局传输设置 */}
       {pid === 'pixai' && <p className="text-sm text-muted-foreground">{t('支持 Tsubaki.3 和 Tsubaki.3 Flash，每次输出一张。人像、服装、姿势各一图，按原始图片上传；默认启用本站代理。Key 随请求发送到本站代理与 PixAI，请仅在可信部署上使用。')}</p>}
-      {pid === 'imagineart' && <p className="text-sm text-muted-foreground">{t('imagineart-2.0-edit 接受 1–3 张参考图（图库图片直传公网地址，本地上传先经 ImagineArt 资产上传），imagineart-2.0 为纯文本模型。每次输出一张，默认启用本站代理。Key 随请求发送到本站代理与 ImagineArt，请仅在可信部署上使用。')}</p>}
+      {pid === 'imagineart' && <p className="text-sm text-muted-foreground">{t('imagineart-2.0-edit 接受 1–3 张参考图（图库图片直传公网地址，本地上传先经 ImagineArt 资产上传）。每次输出一张，默认启用本站代理。Key 随请求发送到本站代理与 ImagineArt，请仅在可信部署上使用。')}</p>}
       {pid !== 'comfyui' && (
         <Section title={t('全局请求选项')}>
           {pid !== 'pixai' && pid !== 'imagineart' && <Field label={t('参考图传参方式')}>

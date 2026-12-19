@@ -1,6 +1,6 @@
 import { afterEach, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_IMAGINEART_PARAMS, IMAGINEART_MODEL, IMAGINEART_TEXT_MODEL, generateWithImagineArt, imagineArtBaseUrl, imagineArtPayload, imagineArtSources, resumeImagineArtTask, ImagineArtRejectedError, ImagineArtTerminalError, ImagineArtUnknownError } from '../src/services/imagineart'
+import { DEFAULT_IMAGINEART_PARAMS, IMAGINEART_MODEL, generateWithImagineArt, imagineArtBaseUrl, imagineArtPayload, imagineArtSources, resumeImagineArtTask, ImagineArtRejectedError, ImagineArtTerminalError, ImagineArtUnknownError } from '../src/services/imagineart'
 import { handleProxy } from '../functions/api/proxy'
 import type { ApiConfig, RecipeState } from '../src/types/gallery'
 
@@ -27,13 +27,11 @@ test('ordered references, catalog-only payload, and unsupported combinations rej
   assert.deepEqual(body, { model: IMAGINEART_MODEL, input: { prompt: 'three roles', aspect_ratio: '3:4', image_urls: ['https://a.test/1.png', 'https://a.test/2.png'] } })
   assert.throws(() => imagineArtSources({ ...recipe, extraImages: [{ id: 'x', name: 'extra', url: 'x' }] }), /三张/)
   assert.throws(() => imagineArtPayload('test', DEFAULT_IMAGINEART_PARAMS, []), /1–3/)
-  assert.throws(() => imagineArtPayload('test', DEFAULT_IMAGINEART_PARAMS, ['https://a.test/1.png'], IMAGINEART_TEXT_MODEL), /不接受参考图/)
+  assert.throws(() => imagineArtPayload('test', DEFAULT_IMAGINEART_PARAMS, ['https://a.test/1.png'], 'imagineart-2.0'), /请选择/)
   assert.throws(() => imagineArtPayload('x'.repeat(2001), DEFAULT_IMAGINEART_PARAMS, ['https://a.test/1.png']), /2000/)
   assert.throws(() => imagineArtBaseUrl('https://attacker.test/v1'), /官方/)
-  assert.throws(() => imagineArtPayload('a cat', { aspectRatio: 'auto' }, [], IMAGINEART_TEXT_MODEL), /自动比例/)
-  const text = imagineArtPayload('a cat', { aspectRatio: '1:1' }, [], IMAGINEART_TEXT_MODEL)
-  assert.equal(text.input.aspect_ratio, '1:1')
-  assert.ok(!('image_urls' in text.input))
+  const auto = imagineArtPayload('a cat', { aspectRatio: 'auto' }, ['https://a.test/1.png'])
+  assert.equal(auto.input.aspect_ratio, 'auto')
 })
 
 test('gallery references pass through as public URLs; submit, poll, download without key on the CDN', async () => {
@@ -143,8 +141,8 @@ test('legacy config migrates with ImagineArt defaults; snapshots omit credential
   assert.equal(cfg.imagineArtParams.aspectRatio, '3:4')
   assert.equal(shouldEnableProxyByDefault('imagineart'), true)
   assert.equal(taskHistoryId(task), 'imagineart:https://api.imagine.art/v1:gen-1')
-  const withKey = mergeStoredConfig({ providers: { imagineart: { apiKey: 'secret-imagine', model: IMAGINEART_TEXT_MODEL } } })
+  const withKey = mergeStoredConfig({ providers: { imagineart: { apiKey: 'secret-imagine', model: 'imagineart-2.0' } } })
   const snapshot = await snapshotGeneration({ portrait: null, costume: null, pose: null }, withKey, 'original prompt')
-  assert.equal(snapshot.models.imagineart.model, IMAGINEART_TEXT_MODEL)
+  assert.equal(snapshot.models.imagineart.model, IMAGINEART_MODEL)
   assert.ok(!JSON.stringify(snapshot).includes('secret-'))
 })
