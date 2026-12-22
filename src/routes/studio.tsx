@@ -13,6 +13,7 @@ import {
   DicesIcon,
   DownloadIcon,
   FileUpIcon,
+  IdCardIcon,
   ImagePlusIcon,
   KeyRoundIcon,
   LayoutGridIcon,
@@ -30,7 +31,7 @@ import {
 } from 'lucide-react'
 import { type ChangeEvent, type DragEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from '@/lib/notifications'
-import { costumesQuery, portraitsQuery, posesQuery } from '@/api/gallery'
+import { charactersQuery, costumesQuery, portraitsQuery, posesQuery } from '@/api/gallery'
 import { Field, Section } from '@/components/common/FormSection'
 import { GenerationControls } from '@/components/studio/GenerationControls'
 import { ComfyConnectionStatus } from '@/components/studio/ComfyConnectionStatus'
@@ -76,7 +77,7 @@ import type {
   QwenParams,
   PixAiParams,
 } from '@/types/gallery'
-import { costumeName, portraitStyle, portraitTitle, poseName, t, term } from '@/i18n'
+import { characterName, characterTitle, costumeName, portraitStyle, portraitTitle, poseName, t, term } from '@/i18n'
 
 export const Route = createFileRoute('/studio')({
   staticData: { title: 'AI 合成台' },
@@ -99,6 +100,8 @@ function StudioPage() {
     generationProgress,
     generationError,
     startGeneration,
+    setRecipeMode,
+    setCharacter,
     setPortrait,
     setCostume,
     setPose,
@@ -125,9 +128,9 @@ function StudioPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const comfyFileInputRef = useRef<HTMLInputElement | null>(null)
   const slotInputRef = useRef<HTMLInputElement | null>(null)
-  const uploadSlotRef = useRef<'portrait' | 'costume' | 'pose'>('portrait')
+  const uploadSlotRef = useRef<'portrait' | 'costume' | 'pose' | 'character'>('portrait')
   const [uploadingSlot, setUploadingSlot] = useState<string | null>(null)
-  const [randomizingSlot, setRandomizingSlot] = useState<ReferenceSlot | null>(null)
+  const [randomizingSlot, setRandomizingSlot] = useState<ReferenceSlot | 'character' | null>(null)
   const [randomScopes, setRandomScopes] = useState<Record<ReferenceSlot, RandomScope>>({ portrait: 'similar', costume: 'similar', pose: 'similar' })
   const costumeViews = recipe.costume?.views?.filter((view) => view.原图 && view.缩略图) || []
   const [showReferenceErrors, setShowReferenceErrors] = useState(false)
@@ -283,6 +286,7 @@ function StudioPage() {
       await image.decode()
       const name = file.name.replace(/\.[^.]+$/, '') || '上传图片'
       const items = uploadedReferences(name, url, image.width, image.height, file.size)
+      if (slot === 'character') setCharacter(items.character)
       if (slot === 'portrait') setPortrait(items.portrait)
       if (slot === 'costume') setCostume(items.costume)
       if (slot === 'pose') setPose(items.pose)
@@ -293,14 +297,15 @@ function StudioPage() {
     }
   }
 
+  const isCharacterMode = recipe.mode === 'character'
   const missingReferences = activeProvider === 'comfyui' ? [
-    { label: '人像', node: apiConfig.comfyuiParams.portraitNodeId, image: recipe.portrait },
+    { label: isCharacterMode ? '角色卡' : '人像', node: apiConfig.comfyuiParams.portraitNodeId, image: isCharacterMode ? recipe.character : recipe.portrait },
     { label: '服装', node: apiConfig.comfyuiParams.costumeNodeId, image: recipe.costume },
     { label: '姿势', node: apiConfig.comfyuiParams.poseNodeId, image: recipe.pose },
   ].filter((slot) => slot.node && slot.node !== 'none' && parsedComfyNodes.imageNodes.some((node) => node.id === slot.node && node.emptyValue === undefined) && !slot.image).map((slot) => slot.label) : activeProvider === 'pixai' ? [['人像', recipe.portrait], ['服装', recipe.costume], ['姿势', recipe.pose]].filter(([, image]) => !image).map(([label]) => String(label)) : []
 
   const extraImages = recipe.extraImages || []
-  const hasStitchRefs = Boolean(recipe.portrait || recipe.costume || recipe.pose || extraImages.length > 0)
+  const hasStitchRefs = Boolean((isCharacterMode ? recipe.character : recipe.portrait) || recipe.costume || recipe.pose || extraImages.length > 0)
   const hasAnyRef = hasStitchRefs || activeWorkflowImages.length > 0
 
   const processFiles = async (files: File[]) => {
@@ -337,7 +342,35 @@ function StudioPage() {
     return () => window.removeEventListener('paste', onPaste)
   })
 
+  const handleRandomCharacter = async () => {
+    setRandomizingSlot('character')
+    try {
+      const list = await qc.ensureQueryData(charactersQuery)
+      const pool = list.filter((c) => c.id !== recipe.character?.id)
+      const picked = (pool.length ? pool : list)[Math.floor(Math.random() * (pool.length || list.length))]
+      if (picked) {
+        setCharacter(picked)
+        toast.success(t('已随机切换角色卡：{name}', { name: characterName(picked) }))
+      }
+    } catch {
+      toast.error(t('角色卡库加载失败，请稍后重试'))
+    } finally {
+      setRandomizingSlot(null)
+    }
+  }
+
   const handleRandom = async () => {
+    if (isCharacterMode) {
+      const [chars, posesRes] = await Promise.all([
+        qc.ensureQueryData(charactersQuery),
+        qc.ensureQueryData(posesQuery),
+      ])
+      const charPool = chars.filter((c) => c.id !== recipe.character?.id)
+      const pickedChar = (charPool.length ? charPool : chars)[Math.floor(Math.random() * (charPool.length || chars.length))]
+      if (pickedChar) setCharacter(pickedChar)
+      randomizeRecipe({ poses: posesRes.items })
+      return
+    }
     const [posesRes, costumes, portraits] = await Promise.all([
       qc.ensureQueryData(posesQuery),
       qc.ensureQueryData(costumesQuery),
@@ -489,13 +522,178 @@ function StudioPage() {
           >
 
             <input ref={slotInputRef} type="file" accept="image/*" className="hidden" onChange={handleSlotUpload} />
+
+            {/* 模式切换：自由组合 vs 角色卡模式 */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                role="tablist"
+                aria-label={t('参考组合模式')}
+                className="inline-flex rounded-xl bg-background p-1 shadow-xs ring-1 ring-border/60"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!isCharacterMode}
+                  onClick={() => setRecipeMode('mix')}
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                    !isCharacterMode
+                      ? 'bg-primary text-primary-foreground shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <UserRoundIcon className="size-3.5" />
+                  {t('自由组合（人像+服装+姿势）')}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isCharacterMode}
+                  onClick={() => setRecipeMode('character')}
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                    isCharacterMode
+                      ? 'bg-primary text-primary-foreground shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <IdCardIcon className="size-3.5" />
+                  {t('角色卡模式（角色卡+姿势）')}
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[9px] leading-none font-bold tracking-wide uppercase ${
+                      isCharacterMode ? 'bg-white/20 text-primary-foreground' : 'bg-rose-500 text-white'
+                    }`}
+                  >
+                    NEW
+                  </span>
+                </button>
+              </div>
+              {isCharacterMode && recipe.costume && (
+                <div className="flex items-center gap-1.5 rounded-lg bg-background px-2.5 py-1 text-[11px] text-muted-foreground ring-1 ring-border/60">
+                  <ShirtIcon className="size-3 text-primary" />
+                  <span className="max-w-[140px] truncate">{t('叠加换装：{name}', { name: costumeName(recipe.costume) })}</span>
+                  <button
+                    type="button"
+                    aria-label={t('取消叠加换装')}
+                    onClick={() => setCostume(null)}
+                    className="rounded-full p-0.5 hover:bg-muted hover:text-foreground"
+                  >
+                    <XIcon className="size-3" />
+                  </button>
+                </div>
+              )}
+            </div>
+
             {showReferenceErrors && missingReferences.length > 0 && (
               <div id="reference-errors" ref={referenceErrorsRef} role="alert" tabIndex={-1} className="rounded-lg border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive focus-visible:outline-2">
                 {t('请先选择或上传：{list}。这些槽位已绑定工作流节点。', { list: missingReferences.map((label) => t(label)).join(t('、')) })}
               </div>
             )}
-            {/* 3 个核心图库槽位：手机端单列舒展展示，平板/桌面端三列并排 */}
+            {/* 核心图库槽位 */}
             <div className="grid min-w-0 grid-cols-1 gap-2 @min-[42rem]/section:grid-cols-3">
+              {isCharacterMode ? (
+                /* 角色卡主槽（占 2 列，3:2 横版展示） */
+                <div className={`relative flex min-w-0 flex-col justify-between gap-2.5 rounded-xl bg-background p-2.5 @min-[42rem]/section:col-span-2 ${showReferenceErrors && missingReferences.includes('角色卡') ? 'ring-1 ring-destructive' : ''}`}>
+                  {recipe.character ? (
+                    <div className="flex min-w-0 items-start gap-3">
+                      <button
+                        type="button"
+                        aria-label={t('放大角色设定卡')}
+                        className="shrink-0 cursor-zoom-in overflow-hidden rounded-lg transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-ring"
+                        onClick={() => {
+                          const item = recipe.character
+                          if (item) setZoomImageUrl(referenceImageUrl(item.原图 || item.缩略图))
+                        }}
+                      >
+                        <img
+                          src={referenceImageUrl(recipe.character.缩略图)}
+                          alt={characterName(recipe.character)}
+                          className="h-20 w-30 shrink-0 rounded-lg object-cover"
+                        />
+                      </button>
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] text-muted-foreground">{t('角色设定卡')}</span>
+                            {recipe.character.分类 && (
+                              <Badge variant="secondary" className="h-4 px-1.5 text-[10px] font-normal">
+                                {term(recipe.character.分类)}
+                              </Badge>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            aria-label={t('清除角色设定卡')}
+                            onClick={() => setCharacter(null)}
+                            className="-mr-0.5 -mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                          >
+                            <XIcon className="size-3.5" />
+                          </button>
+                        </div>
+                        <div className="truncate text-sm font-semibold">{characterName(recipe.character)}</div>
+                        <div className="line-clamp-2 text-xs text-muted-foreground">{characterTitle(recipe.character)}</div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex min-h-20 items-center gap-2">
+                      <Link
+                        to="/characters"
+                        className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded-lg bg-muted">
+                          <IdCardIcon className="size-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium text-foreground">{t('+ 选原创角色卡（1,000 张）')}</div>
+                          <div className="truncate text-[11px] text-muted-foreground">{t('自带三视图与全套服装拆解，多姿势一致性更高')}</div>
+                        </div>
+                      </Link>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-label={t('上传自定义角色卡')}
+                        aria-busy={uploadingSlot === 'character'}
+                        disabled={uploadingSlot !== null || randomizingSlot !== null}
+                        className="h-12 shrink-0 border-l px-2.5 text-xs"
+                        onClick={() => {
+                          uploadSlotRef.current = 'character'
+                          slotInputRef.current?.click()
+                        }}
+                      >
+                        {uploadingSlot === 'character' ? <LoaderCircleIcon className="size-3.5 animate-spin motion-reduce:animate-none" /> : <ImagePlusIcon className="size-3.5" />}
+                        {uploadingSlot === 'character' ? t('处理中') : t('上传')}
+                      </Button>
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2 border-t pt-2">
+                    <Button type="button" variant="outline" size="sm" className="min-h-9 text-xs" asChild>
+                      <Link to="/characters">
+                        <IdCardIcon className="size-3.5" />
+                        {recipe.character ? t('更换角色卡') : t('浏览角色卡库')}
+                      </Link>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-9 text-xs"
+                      disabled={uploadingSlot !== null || randomizingSlot !== null}
+                      onClick={() => void handleRandomCharacter()}
+                    >
+                      {randomizingSlot === 'character' ? <LoaderCircleIcon className="size-3.5 animate-spin motion-reduce:animate-none" /> : <DicesIcon className="size-3.5" />}
+                      {t('随机换一张')}
+                    </Button>
+                    {!recipe.costume && (
+                      <Button type="button" variant="ghost" size="sm" className="ml-auto min-h-9 text-xs text-muted-foreground" asChild>
+                        <Link to="/costumes">
+                          <ShirtIcon className="size-3.5" />
+                          {t('+ 可选换装')}
+                        </Link>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <>
               {/* 人像槽 */}
               <div className={`relative flex min-w-0 flex-wrap items-start gap-2.5 rounded-xl bg-background p-2.5 ${showReferenceErrors && missingReferences.includes('人像') ? 'ring-1 ring-destructive' : ''}`}>
                 {recipe.portrait ? (
@@ -607,6 +805,8 @@ function StudioPage() {
                 )}
                 {randomControls('costume', '服装')}
               </div>
+                </>
+              )}
 
               {/* 姿势槽 */}
               <div className={`relative flex min-w-0 flex-wrap items-start gap-2.5 rounded-xl bg-background p-2.5 ${showReferenceErrors && missingReferences.includes('姿势') ? 'ring-1 ring-destructive' : ''}`}>
@@ -1464,16 +1664,19 @@ function StudioPage() {
               rows={5}
               className="bg-background font-mono text-xs leading-relaxed"
             />
+          </Section>
 
+          {/* 吸底悬浮生成操作栏：无论滚动到哪一步都能一键点击生成 */}
+          <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 rounded-2xl border border-border/80 bg-card/95 p-3 shadow-lg backdrop-blur-md">
             <GenerationControls
               onGenerate={handleGenerate}
               disabled={!hydrated || !!activeTask || isGenerating || uploadingSlot !== null}
             />
-          </Section>
+          </div>
         </div>
 
-        {/* 右栏：专注展示 AI 生成结果与生成状态 */}
-        <div className="min-w-0 space-y-4 lg:col-span-5">
+        {/* 右栏：专注展示 AI 生成结果与生成状态（桌面端吸顶跟随） */}
+        <div className="min-w-0 space-y-4 lg:sticky lg:top-16 lg:col-span-5 lg:self-start">
           <Section
             title={t('生成结果')}
             className="@lg/section:grid-cols-1"

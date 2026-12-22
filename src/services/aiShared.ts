@@ -192,12 +192,22 @@ export const STYLE_PRESETS: Record<string, { label: string; prompt: string }> = 
 export const PHOTO_STYLES = new Set(['realistic', 'fashion', 'film'])
 
 
+export function effectiveRecipe(recipe: RecipeState): RecipeState {
+  if (recipe.mode === 'character') {
+    return { ...recipe, portrait: null, character: recipe.character ?? null }
+  }
+  return { ...recipe, character: null }
+}
+
 export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic', workflowImages: ExtraReferenceImage[] = []): string {
+  const active = effectiveRecipe(recipe)
   const styleInfo = STYLE_PRESETS[stylePreset] ?? STYLE_PRESETS.realistic
   const isPhoto = PHOTO_STYLES.has(stylePreset)
-  const faceless = !recipe.portrait && !workflowImages.some((image) => image.role === 'character_sheet') && Boolean(recipe.costume && recipe.pose)
+  const hasCharacterSheet = Boolean(active.character) || workflowImages.some((image) => image.role === 'character_sheet')
+  const faceless = !active.portrait && !hasCharacterSheet && Boolean(active.costume && active.pose)
   const clauses: string[] = []
   let idx = 1
+  let characterIdx = 0
   let costumeIdx = 0
 
   workflowImages.filter((image) => image.role === 'character_sheet').forEach(() => {
@@ -205,38 +215,57 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
     idx++
   })
 
-  if (recipe.portrait) {
+  if (active.character) {
+    characterIdx = idx
+    const charName = active.character.source === 'upload' ? '' : `（${active.character.姓名} · ${active.character.标题}）`
+    if (active.costume) {
+      clauses.push(
+        `• 角色设定卡：图${idx}是一张同一位角色的设定参考卡${charName}（包含多视角三视图与细节，不是多个人物）。请严格保持该角色的脸型、五官、发型、发色、肤色与身材比例一致；服装改穿下方服装参考图中的整套穿搭；不要复制角色卡的网格排版、边框或文字标签，仅生成单张完整成图。`
+      )
+    } else {
+      clauses.push(
+        `• 角色设定卡：图${idx}是一张同一位角色的设定参考卡${charName}（左侧为同一人的正/侧/背三视图，右侧为服装拆解与配饰细节，不是多个人物）。请严格保持该角色的脸型、五官、发型、发色、身材比例以及整套服装、鞋袜与配饰完全一致；不要复制角色卡的网格排版、边框、色卡或文字标签，仅生成单张完整成图。`
+      )
+    }
+    idx++
+  }
+
+  if (active.portrait) {
     const hairDesc =
-      recipe.portrait.发型名称 && recipe.portrait.发型名称 !== '标准基础款'
-        ? recipe.portrait.标题
-        : recipe.portrait.发长
+      active.portrait.发型名称 && active.portrait.发型名称 !== '标准基础款'
+        ? active.portrait.标题
+        : active.portrait.发长
     const skin = '人物的肤色必须与图一人物一致，所有裸露皮肤（包括服装镂空处露出的皮肤）必须与脸部肤色统一，统一后的肤色与质感按风格要求呈现。'
-    const outfit = recipe.costume ? '' : '保留图1人物原有可见服装与配饰，不复制姿势参考图的服装或白模外观。'
+    const outfit = active.costume ? '' : '保留图1人物原有可见服装与配饰，不复制姿势参考图的服装或白模外观。'
     clauses.push(
-      recipe.portrait.source === 'upload'
+      active.portrait.source === 'upload'
         ? `• 人物：图${idx}中的人物，保持其脸型、五官、发型和发色一致。${skin}${outfit}`
         : `• 人物：图${idx}中的人物，保持其脸型、五官、发型（${hairDesc}）和发色一致。${skin}${outfit}`
     )
     idx++
   }
-  if (recipe.costume) {
+  if (active.costume) {
     costumeIdx = idx
     clauses.push(
-      recipe.costume.source === 'upload'
+      active.costume.source === 'upload'
         ? `• 服装：让人物穿上图${idx}中展示的整套服装和配饰，每件单品的颜色、款式、面料与配饰都以图${idx}为准。`
-        : `• 服装：让人物穿上图${idx}中展示的整套服装和配饰（参考名称：${recipe.costume.服装名称}），每件单品的颜色、款式、面料与配饰都以图${idx}为准，名称仅作辅助说明。`
+        : `• 服装：让人物穿上图${idx}中展示的整套服装和配饰（参考名称：${active.costume.服装名称}），每件单品的颜色、款式、面料与配饰都以图${idx}为准，名称仅作辅助说明。`
     )
     idx++
   }
-  if (recipe.pose) {
-    const wear = costumeIdx ? `，穿着图${costumeIdx}的服装` : ''
+  if (active.pose) {
+    const wear = costumeIdx
+      ? `，穿着图${costumeIdx}的服装`
+      : characterIdx
+        ? `，穿着图${characterIdx}角色设定卡中的完整服装与配饰`
+        : ''
     const body = isPhoto
       ? `最终画面中的人物是真人，皮肤真实自然${wear}`
       : `人物的肤色与质感按风格要求呈现${wear}`
     clauses.push(
-      recipe.pose.source === 'upload'
+      active.pose.source === 'upload'
         ? `• 姿势：按照图${idx}中的人物动作和镜头角度摆姿势；仅参考姿势与构图，不复制图${idx}人物的外观与服装，${body}。`
-        : `• 姿势：按照图${idx}中人体模型的动作和镜头角度摆姿势（${recipe.pose.姿势名称}，${recipe.pose.角度}）；图${idx}只是动作示意，${body}。`
+        : `• 姿势：按照图${idx}中人体模型的动作和镜头角度摆姿势（${active.pose.姿势名称}，${active.pose.角度}）；图${idx}只是动作示意，${body}。`
     )
     idx++
   }
@@ -247,7 +276,7 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
     clauses.push(`• 工作流参考：参考图${idx}（${reference.name || '补充参考'}）中的相关元素，具体用途以工作流要求为准。`)
     idx++
   }
-  for (const extra of recipe.extraImages || []) {
+  for (const extra of active.extraImages || []) {
     clauses.push(
       `• 附加参考：融合图${idx}（${extra.name || '补充元素'}）中的元素、配饰、背景或光影细节。`
     )
@@ -255,11 +284,11 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
   }
 
   if (clauses.length === 0) {
-    return '请先选择人像/服装/姿势或上传附加参考图。'
+    return '请先选择角色卡或人像/服装/姿势，或上传附加参考图。'
   }
 
   const lines = [
-    `请根据${workflowImages.some((image) => image.role === 'character_sheet') ? '提供的角色设定参考' : `提供的 ${idx - 1} 张参考图`}，生成一张完整的${faceless ? '人物穿搭展示图' : isPhoto ? '真实人物照片' : '人物图像'}：`,
+    `请根据${hasCharacterSheet ? '提供的角色设定参考' : `提供的 ${idx - 1} 张参考图`}，生成一张完整的${faceless ? '人物穿搭展示图' : isPhoto ? '真实人物照片' : '人物图像'}：`,
     ...clauses,
   ]
   if (styleInfo.prompt) {
@@ -305,31 +334,39 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
 
 
 export async function stitchRecipeCanvas(recipe: RecipeState): Promise<string> {
+  const active = effectiveRecipe(recipe)
   const list: Array<{ tag: string; sub: string; src: string }> = []
   let idx = 1
 
-  if (recipe.portrait) {
+  if (active.character) {
+    list.push({
+      tag: `图${idx++} · 角色卡`,
+      sub: `${active.character.姓名} · ${active.character.标题}`,
+      src: active.character.原图 || active.character.缩略图,
+    })
+  }
+  if (active.portrait) {
     list.push({
       tag: `图${idx++} · 人像`,
-      sub: recipe.portrait.标题,
-      src: recipe.portrait.原图 || recipe.portrait.缩略图,
+      sub: active.portrait.标题,
+      src: active.portrait.原图 || active.portrait.缩略图,
     })
   }
-  if (recipe.costume) {
+  if (active.costume) {
     list.push({
       tag: `图${idx++} · 服装`,
-      sub: `${recipe.costume.分类} · ${recipe.costume.服装名称}`,
-      src: recipe.costume.预览图 || recipe.costume.原图 || recipe.costume.缩略图,
+      sub: `${active.costume.分类} · ${active.costume.服装名称}`,
+      src: active.costume.预览图 || active.costume.原图 || active.costume.缩略图,
     })
   }
-  if (recipe.pose) {
+  if (active.pose) {
     list.push({
       tag: `图${idx++} · 姿势`,
-      sub: `${recipe.pose.姿势名称}（${recipe.pose.角度}${recipe.pose.useDepth ? ' · 深度图' : ''}）`,
-      src: poseImagePath(recipe.pose),
+      sub: `${active.pose.姿势名称}（${active.pose.角度}${active.pose.useDepth ? ' · 深度图' : ''}）`,
+      src: poseImagePath(active.pose),
     })
   }
-  for (const extra of recipe.extraImages || []) {
+  for (const extra of active.extraImages || []) {
     list.push({
       tag: `图${idx++} · 附加`,
       sub: extra.name || '自定义参考图',

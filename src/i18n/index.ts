@@ -3,7 +3,7 @@
 // - 英文 / 泰文的界面文案在 src/i18n/locales/*.ts，数据标签在 data/i18n/<lang>/*.json（按原有 id 索引）。
 // - 发给图像模型的提示词始终使用原始数据，不受界面语言影响。
 import { createElement, Fragment, useSyncExternalStore, type ReactNode } from 'react'
-import type { CostumeItem, PortraitItem, PoseGroup, PoseItem } from '@/types/gallery'
+import type { CharacterCardItem, CostumeItem, PortraitItem, PoseGroup, PoseItem } from '@/types/gallery'
 
 export const LANGS = ['zh', 'en', 'th'] as const
 export type Lang = (typeof LANGS)[number]
@@ -13,11 +13,19 @@ export const LANG_LABELS: Record<Lang, string> = { zh: '中文', en: 'English', 
 const HTML_LANG: Record<Lang, string> = { zh: 'zh-CN', en: 'en', th: 'th' }
 
 type Dict = Record<string, string>
+export interface CharacterLabels {
+  name: string
+  title: string
+  hair: string
+  summary: string
+}
 export interface DataLabels {
   /** 姿势名称，key 为去掉角度后缀的姿势 id（如 full_sexy_P001） */
   poses: Dict
   /** 服装名称，key 为服装 id */
   costumes: Dict
+  /** 原创角色卡翻译，key 为角色卡 id（如 char_001） */
+  characters: Record<string, CharacterLabels>
   /** 分类、体系、角度、标签、发长、发型等词条，key 为原中文词条 */
   terms: Dict
 }
@@ -28,7 +36,7 @@ interface State {
   data: DataLabels
 }
 
-const EMPTY: DataLabels = { poses: {}, costumes: {}, terms: {} }
+const EMPTY: DataLabels = { poses: {}, costumes: {}, characters: {}, terms: {} }
 let state: State = { lang: DEFAULT_LANG, ui: {}, data: EMPTY }
 const listeners = new Set<() => void>()
 
@@ -53,24 +61,25 @@ function storedLang(): Lang | null {
   }
 }
 
-async function loadJson(url: string): Promise<Dict> {
+async function loadJson<T = Dict>(url: string): Promise<T> {
   try {
     const res = await fetch(url)
-    return res.ok ? ((await res.json()) as Dict) : {}
+    return res.ok ? ((await res.json()) as T) : ({} as T)
   } catch {
-    return {}
+    return {} as T
   }
 }
 
 async function loadResources(lang: Lang): Promise<Pick<State, 'ui' | 'data'>> {
   if (lang === 'zh') return { ui: {}, data: EMPTY }
-  const [ui, poses, costumes, terms] = await Promise.all([
+  const [ui, poses, costumes, characters, terms] = await Promise.all([
     (lang === 'en' ? import('./locales/en') : import('./locales/th')).then((m) => m.default as Dict),
     loadJson(`/data/i18n/${lang}/poses.json`),
     loadJson(`/data/i18n/${lang}/costumes.json`),
+    loadJson<Record<string, CharacterLabels>>(`/data/i18n/${lang}/characters.json`),
     loadJson(`/data/i18n/${lang}/terms.json`),
   ])
-  return { ui, data: { poses, costumes, terms } }
+  return { ui, data: { poses, costumes, characters, terms } }
 }
 
 function apply(lang: Lang, res: Pick<State, 'ui' | 'data'>) {
@@ -144,6 +153,37 @@ export function portraitStyle(item: PortraitItem): string {
 
 export function portraitTitle(item: PortraitItem): string {
   return term(item.标题)
+}
+
+export function characterName(item: CharacterCardItem): string {
+  return state.data.characters[item.id]?.name || item.姓名
+}
+
+export function characterTitle(item: CharacterCardItem): string {
+  return state.data.characters[item.id]?.title || item.标题
+}
+
+export function characterHair(item: CharacterCardItem): string {
+  return state.data.characters[item.id]?.hair || item.发型
+}
+
+export function characterSummary(item: CharacterCardItem): string {
+  return state.data.characters[item.id]?.summary || item.穿搭摘要
+}
+
+export function characterSearchText(item: CharacterCardItem): string {
+  if (state.lang === 'zh') return ''
+  return [
+    characterName(item),
+    characterTitle(item),
+    characterHair(item),
+    characterSummary(item),
+    term(item.分类),
+    term(item.画风),
+    term(item.性别),
+    ...item.标签.map(term),
+    ...item.色卡.map(term),
+  ].join(' ')
 }
 
 /** 当前语言下附加的检索文本（中文检索字段仍然保留）。 */

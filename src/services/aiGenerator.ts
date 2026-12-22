@@ -10,6 +10,7 @@ import {
   ComfyTaskError,
   PROVIDER_META,
   comfyCandidateUrls,
+  effectiveRecipe,
   loadImage,
   normalizeComfyBase,
   parseComfyWorkflowNodes,
@@ -729,22 +730,27 @@ async function generateWithComfyUi(params: {
   const workflow: ComfyWorkflow = JSON.parse(check.fixedJson ?? selectedJson)
 
   // 1. 按映射槽位上传参考图并注入节点
+  const active = effectiveRecipe(recipe)
   const slotUploads: Array<{ nodeId: string; src: string | null; prefix: string; label: string }> = [
     {
       nodeId: cp.portraitNodeId,
-      src: recipe.portrait ? recipe.portrait.原图 || recipe.portrait.缩略图 : null,
-      prefix: 'studio_portrait',
-      label: '人像',
+      src: active.character
+        ? active.character.原图 || active.character.缩略图
+        : active.portrait
+          ? active.portrait.原图 || active.portrait.缩略图
+          : null,
+      prefix: active.character ? 'studio_character' : 'studio_portrait',
+      label: active.character ? '角色卡' : '人像',
     },
     {
       nodeId: cp.costumeNodeId,
-      src: recipe.costume ? recipe.costume.预览图 || recipe.costume.原图 || recipe.costume.缩略图 : null,
+      src: active.costume ? active.costume.预览图 || active.costume.原图 || active.costume.缩略图 : null,
       prefix: 'studio_costume',
       label: '服装',
     },
     {
       nodeId: cp.poseNodeId,
-      src: recipe.pose ? poseImagePath(recipe.pose) : null,
+      src: active.pose ? poseImagePath(active.pose) : null,
       prefix: 'studio_pose',
       label: '姿势',
     },
@@ -878,13 +884,15 @@ export async function generateCharacterImage(params: {
 
   if (provider === 'pixai') return generateWithPixAi(params)
 
+  const active = effectiveRecipe(recipe)
   const rawSources = [
-    recipe.portrait && (recipe.portrait.原图 || recipe.portrait.缩略图),
-    recipe.costume && (recipe.costume.预览图 || recipe.costume.原图 || recipe.costume.缩略图),
-    recipe.pose && poseImagePath(recipe.pose),
-    ...(recipe.extraImages || []).map((x) => x.url),
-    ...(provider === 'comfyui' && recipe.workflowImagesIdentity === workflowIdentity(config.comfyuiParams.workflowJson)
-      ? Object.values(recipe.workflowImages || {}).map((image) => image.url) : []),
+    active.character && (active.character.原图 || active.character.缩略图),
+    active.portrait && (active.portrait.原图 || active.portrait.缩略图),
+    active.costume && (active.costume.预览图 || active.costume.原图 || active.costume.缩略图),
+    active.pose && poseImagePath(active.pose),
+    ...(active.extraImages || []).map((x) => x.url),
+    ...(provider === 'comfyui' && active.workflowImagesIdentity === workflowIdentity(config.comfyuiParams.workflowJson)
+      ? Object.values(active.workflowImages || {}).map((image) => image.url) : []),
   ].filter(Boolean) as string[]
 
   if (!rawSources.length) {

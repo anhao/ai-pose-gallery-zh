@@ -31,6 +31,7 @@ import {
 } from '@/services/aiShared'
 import type {
   ApiConfig,
+  CharacterCardItem,
   ComfyUiParams,
   CostumeItem,
   DoubaoParams,
@@ -46,7 +47,7 @@ import type {
   QwenParams,
   RecipeState,
 } from '@/types/gallery'
-import { costumeName, portraitStyle, poseName, t, term, tn } from '@/i18n'
+import { characterName, costumeName, portraitStyle, poseName, t, term, tn } from '@/i18n'
 
 const CFG_KEY = 'pose_atlas_api_config_v3'
 const RECIPE_KEY = 'pose_atlas_recipe_v3'
@@ -90,6 +91,9 @@ interface StudioContextValue {
   resumeBatch: () => void
   cancelBatch: () => void
   refreshStitchPreview: () => Promise<void>
+  setRecipeMode: (mode: 'mix' | 'character') => void
+  setCharacter: (item: CharacterCardItem | null) => void
+  toggleCharacter: (item: CharacterCardItem) => void
   setPortrait: (item: PortraitItem | null) => void
   setCostume: (item: CostumeItem | null) => void
   setPose: (item: PoseItem | null) => void
@@ -122,16 +126,18 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [recipe, setRecipe] = useState<RecipeState>(() => {
     try {
       const raw = localStorage.getItem(RECIPE_KEY)
-      if (!raw) return { portrait: null, costume: null, pose: null, extraImages: [] }
+      if (!raw) return { mode: 'mix', character: null, portrait: null, costume: null, pose: null, extraImages: [] }
       const parsed = JSON.parse(raw)
       return {
+        mode: parsed.mode === 'character' ? 'character' : 'mix',
+        character: parsed.character ?? null,
         portrait: parsed.portrait ?? null,
         costume: parsed.costume ?? null,
         pose: parsed.pose ?? null,
         extraImages: Array.isArray(parsed.extraImages) ? parsed.extraImages : [],
       }
     } catch {
-      return { portrait: null, costume: null, pose: null, extraImages: [] }
+      return { mode: 'mix', character: null, portrait: null, costume: null, pose: null, extraImages: [] }
     }
   })
 
@@ -302,9 +308,29 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     toast.success(next ? t('已切换姿势图为：深度图 (Depth)') : t('已切换姿势图为：素体白模'))
   }
 
+  const setRecipeMode = (mode: 'mix' | 'character') => {
+    setRecipe((r) => ({ ...r, mode }))
+  }
+  const setCharacter = (item: CharacterCardItem | null) => {
+    setRecipe((r) => ({ ...r, character: item, ...(item ? { mode: 'character' as const } : {}) }))
+  }
+  const toggleCharacter = (item: CharacterCardItem) => {
+    const remove = recipe.mode === 'character' && recipe.character?.id === item.id
+    setRecipe((r) => ({
+      ...r,
+      mode: remove ? r.mode : 'character',
+      character: remove ? null : item,
+    }))
+    toast.success(remove ? t('已移除角色卡') : t('已选角色卡：{name}', { name: characterName(item) }))
+  }
+
   const togglePortrait = (item: PortraitItem) => {
-    const remove = recipe.portrait?.id === item.id
-    setRecipe((r) => ({ ...r, portrait: remove ? null : item }))
+    const remove = recipe.mode !== 'character' && recipe.portrait?.id === item.id
+    setRecipe((r) => ({
+      ...r,
+      mode: remove ? r.mode : 'mix',
+      portrait: remove ? null : item,
+    }))
     toast.success(remove ? t('已移除人像') : t('已选人像：{name}', { name: portraitStyle(item) }))
   }
   const toggleCostume = (item: CostumeItem) => {
@@ -375,7 +401,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   }, [activeComfyParams, idbHydrated])
 
   const clearRecipe = () => {
-    setRecipe({ portrait: null, costume: null, pose: null, extraImages: [] })
+    setRecipe((r) => ({ mode: r.mode ?? 'mix', character: null, portrait: null, costume: null, pose: null, extraImages: [] }))
     toast.success(t('已清空配方'))
   }
 
@@ -684,6 +710,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         resumeBatch: () => { void batchRef.current?.run() },
         cancelBatch: () => batchRef.current?.cancel(),
         refreshStitchPreview,
+        setRecipeMode,
+        setCharacter,
+        toggleCharacter,
         setPortrait,
         setCostume,
         setPose,

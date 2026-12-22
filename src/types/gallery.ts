@@ -69,6 +69,28 @@ export interface PortraitItem {
   检索: string
 }
 
+export interface CharacterCardItem {
+  source?: 'upload'
+  id: string
+  姓名: string
+  性别: string
+  年龄: string
+  身高: string
+  画风: string
+  分类: string
+  发型: string
+  标题: string
+  标签: string[]
+  穿搭摘要: string
+  色卡: string[]
+  宽: number
+  高: number
+  字节数: number
+  缩略图: string
+  原图: string
+  检索: string
+}
+
 export interface ExtraReferenceImage {
   role?: 'character_sheet'
   id: string
@@ -77,6 +99,8 @@ export interface ExtraReferenceImage {
 }
 
 export interface RecipeState {
+  mode?: 'mix' | 'character'
+  character?: CharacterCardItem | null
   portrait: PortraitItem | null
   costume: CostumeItem | null
   pose: PoseItem | null

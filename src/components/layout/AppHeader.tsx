@@ -27,7 +27,7 @@ export function AppHeader() {
       matches.filter((m) => m.staticData.title).map((m) => ({ title: m.staticData.title!, path: m.pathname })),
   })
 
-  const selectedCount = [recipe.portrait, recipe.costume, recipe.pose].filter(Boolean).length
+  const selectedCount = (recipe.mode === 'character' ? [recipe.character, recipe.costume, recipe.pose] : [recipe.portrait, recipe.costume, recipe.pose]).filter(Boolean).length
 
   const handleRandom = async () => {
     const [posesRes, costumes, portraits] = await Promise.all([

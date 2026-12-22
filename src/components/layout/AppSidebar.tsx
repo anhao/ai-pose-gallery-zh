@@ -21,7 +21,7 @@ export function AppSidebar() {
   const pathname = useLocation({ select: (l) => l.pathname })
   const active = activeNavTo(pathname)
   const { recipe } = useStudio()
-  const count = [recipe.portrait, recipe.costume, recipe.pose].filter(Boolean).length
+  const count = (recipe.mode === 'character' ? [recipe.character, recipe.costume, recipe.pose] : [recipe.portrait, recipe.costume, recipe.pose]).filter(Boolean).length
 
   return (
     <Sidebar collapsible="icon">
@@ -54,6 +54,11 @@ export function AppSidebar() {
                     <Link to={item.to}>
                       <item.icon />
                       <span className="flex-1 truncate">{t(item.title)}</span>
+                      {item.isNew && (
+                        <span className="shrink-0 rounded-full bg-rose-500 px-1.5 py-0.5 text-[9px] leading-none font-bold tracking-wide text-white uppercase">
+                          NEW
+                        </span>
+                      )}
                       {item.badge && (
                         <Badge variant="secondary" className="ml-auto h-5 px-1.5 text-[10px] font-medium">
                           {item.badge}
