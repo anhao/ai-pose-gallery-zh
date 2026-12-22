@@ -4,7 +4,9 @@
 
 ![画廊总览预览](docs/preview.jpg)
 
-![AI 角色合成台预览](docs/studio.jpg)
+![原创角色卡库预览（1,000 张）](docs/characters.jpg)
+
+![AI 角色合成台预览（角色卡模式）](docs/studio.jpg)
 
 <details><summary>手机端预览</summary>
 

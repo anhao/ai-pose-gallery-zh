@@ -88,13 +88,13 @@ function DashboardPage() {
           className="group flex flex-col justify-between rounded-[20px] bg-muted p-4 transition hover:bg-muted/70"
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-1.5 text-base font-semibold">
+            <h2 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold xl:text-base">
               {t('🪪 原创角色卡')}
-              <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[9px] leading-none font-bold tracking-wide text-white uppercase">
+              <span className="shrink-0 rounded-full bg-rose-500 px-1.5 py-0.5 text-[9px] leading-none font-bold tracking-wide text-white uppercase">
                 NEW
               </span>
             </h2>
-            <Badge variant="secondary">{characters.length}</Badge>
+            <Badge variant="secondary" className="shrink-0">{characters.length}</Badge>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-1.5">
             {entryCharacters.map((c) => (
