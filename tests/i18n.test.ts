@@ -63,23 +63,36 @@ test('data labels cover every pose, costume and term, keyed by the existing ids'
     readJson<{ id: string; 分类: string; 标签: string[]; 一级分类?: string; views?: { label: string }[] }[]>(`data/${f}.json`)
   )
   const portraits = readJson<{ 分区: string; 发长: string; 发型名称: string; 标题: string }[]>('data/portrait-zh.json')
+  const characters = readJson<{ id: string; 分类: string; 画风: string; 性别: string; 标签: string[]; 色卡: string[] }[]>('data/character-zh.json')
   const terms = new Set<string>([
     ...poses.flatMap((p) => [p.体系, p.分类, p.角度]),
     ...costumes.flatMap((c) => [c.分类, ...c.标签, ...(c.views || []).map((v) => v.label), ...(c.一级分类 ? [c.一级分类] : [])]),
     ...portraits.flatMap((p) => [p.分区, p.发长, p.发型名称, p.标题]),
+    ...characters.flatMap((c) => [c.分类, c.画风, c.性别, ...c.标签, ...c.色卡]),
   ])
   const poseKeys = new Set(poses.map((p) => poseKey(p.id)))
   const costumeIds = new Set(costumes.map((c) => c.id))
+  const characterIds = new Set(characters.map((c) => c.id))
   for (const lang of LANGS) {
     const labels = {
       poses: readJson<Record<string, string>>(`data/i18n/${lang}/poses.json`),
       costumes: readJson<Record<string, string>>(`data/i18n/${lang}/costumes.json`),
+      characters: readJson<Record<string, { name: string; title: string; hair: string; summary: string }>>(`data/i18n/${lang}/characters.json`),
       terms: readJson<Record<string, string>>(`data/i18n/${lang}/terms.json`),
     }
     assert.deepEqual([...poseKeys].filter((k) => !labels.poses[k]), [], `${lang}: poses without label`)
     assert.deepEqual(Object.keys(labels.poses).filter((k) => !poseKeys.has(k)), [], `${lang}: stale pose keys`)
     assert.deepEqual([...costumeIds].filter((k) => !labels.costumes[k]), [], `${lang}: costumes without label`)
     assert.deepEqual(Object.keys(labels.costumes).filter((k) => !costumeIds.has(k)), [], `${lang}: stale costume ids`)
+    assert.deepEqual(
+      [...characterIds].filter((k) => {
+        const entry = labels.characters[k]
+        return !entry || !entry.name || !entry.title || !entry.hair || !entry.summary
+      }),
+      [],
+      `${lang}: characters without complete label`
+    )
+    assert.deepEqual(Object.keys(labels.characters).filter((k) => !characterIds.has(k)), [], `${lang}: stale character ids`)
     assert.deepEqual([...terms].filter((k) => !labels.terms[k]), [], `${lang}: terms without label`)
   }
 })

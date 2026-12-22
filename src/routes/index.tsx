@@ -8,9 +8,10 @@ import {
   PersonStandingIcon,
   PlusIcon,
   ShirtIcon,
+  SparklesIcon,
   UserRoundIcon,
 } from 'lucide-react'
-import { costumesQuery, portraitsQuery, posesQuery } from '@/api/gallery'
+import { charactersQuery, costumesQuery, portraitsQuery, posesQuery } from '@/api/gallery'
 import { PageHeader } from '@/components/common/PageHeader'
 import { StatCard } from '@/components/common/StatCard'
 import { Badge } from '@/components/ui/badge'
@@ -18,7 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useStudio } from '@/store/studioStore'
 import { referenceImageUrl } from '@/lib/recipeImages'
-import { costumeName, formatNumber, portraitStyle, portraitTitle, t } from '@/i18n'
+import { characterName, characterTitle, costumeName, formatNumber, portraitStyle, portraitTitle, t, term } from '@/i18n'
 
 export const Route = createFileRoute('/')({
   staticData: { title: '图库总览' },
@@ -27,6 +28,7 @@ export const Route = createFileRoute('/')({
       context.queryClient.ensureQueryData(posesQuery),
       context.queryClient.ensureQueryData(costumesQuery),
       context.queryClient.ensureQueryData(portraitsQuery),
+      context.queryClient.ensureQueryData(charactersQuery),
     ]),
   pendingComponent: () => <Skeleton className="h-[520px] rounded-[22px]" />,
   component: DashboardPage,
@@ -36,10 +38,16 @@ function DashboardPage() {
   const { data: posesData } = useSuspenseQuery(posesQuery)
   const { data: costumes } = useSuspenseQuery(costumesQuery)
   const { data: portraits } = useSuspenseQuery(portraitsQuery)
-  const { recipe, togglePortrait } = useStudio()
+  const { data: characters } = useSuspenseQuery(charactersQuery)
+  const { recipe, togglePortrait, toggleCharacter } = useStudio()
 
   const topPortraits = portraits.filter((p) => p.热门).slice(0, 10)
-  const totalImages = posesData.items.length + costumes.length + portraits.length
+  const featuredCharacterIds = ['char_101', 'char_231', 'char_201', 'char_039', 'char_057', 'char_093']
+  const featuredCharacters = featuredCharacterIds
+    .map((id) => characters.find((c) => c.id === id))
+    .filter((c): c is NonNullable<typeof c> => Boolean(c))
+  const entryCharacters = featuredCharacters.slice(0, 4)
+  const totalImages = posesData.items.length + costumes.length + portraits.length + characters.length
 
   return (
     <>
@@ -51,7 +59,7 @@ function DashboardPage() {
           title={t('总参考图')}
           value={formatNumber(totalImages)}
           icon={<LayersIcon />}
-          desc={t('11,568 本地高清图')}
+          desc={t('{n} 本地高清图', { n: formatNumber(12022 + characters.length * 2) })}
         />
         <StatCard
           title={t('动作姿势 (Pose)')}
@@ -73,8 +81,34 @@ function DashboardPage() {
         />
       </div>
 
-      {/* 三大核心图库入口卡片 */}
-      <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+      {/* 四大核心图库入口卡片 */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
+        <Link
+          to="/characters"
+          className="group flex flex-col justify-between rounded-[20px] bg-muted p-4 transition hover:bg-muted/70"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-1.5 text-base font-semibold">
+              {t('🪪 原创角色卡')}
+              <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[9px] leading-none font-bold tracking-wide text-white uppercase">
+                NEW
+              </span>
+            </h2>
+            <Badge variant="secondary">{characters.length}</Badge>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-1.5">
+            {entryCharacters.map((c) => (
+              <img
+                key={c.id}
+                src={`/${c.缩略图}`}
+                alt={`${characterName(c)} · ${characterTitle(c)}`}
+                loading="lazy"
+                className="aspect-3/2 w-full rounded-lg bg-background object-cover"
+              />
+            ))}
+          </div>
+        </Link>
+
         <Link
           to="/poses"
           className="group flex flex-col justify-between rounded-[20px] bg-muted p-4 transition hover:bg-muted/70"
@@ -138,6 +172,65 @@ function DashboardPage() {
           </div>
         </Link>
       </div>
+
+      {/* 精选原创角色卡速选区 */}
+      <section className="rounded-[20px] bg-muted p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold sm:text-base">
+            <SparklesIcon className="size-4 text-primary" />
+            {t('精选原创角色卡')}
+            <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[9px] leading-none font-bold tracking-wide text-white uppercase">
+              NEW
+            </span>
+          </h2>
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/characters">
+              {t('全部')} ({characters.length})
+              <ArrowRightIcon className="size-3.5" />
+            </Link>
+          </Button>
+        </div>
+
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {featuredCharacters.map((item) => {
+            const picked = recipe.mode === 'character' && recipe.character?.id === item.id
+            return (
+              <div
+                key={item.id}
+                onClick={() => toggleCharacter(item)}
+                className="group relative cursor-pointer overflow-hidden rounded-xl bg-background transition hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <div className="relative aspect-3/2 overflow-hidden">
+                  <img
+                    src={`/${item.缩略图}`}
+                    alt={`${characterName(item)} · ${characterTitle(item)}`}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition group-hover:scale-[1.03]"
+                  />
+                  <span className="absolute top-2 left-2 rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                    {term(item.分类)}
+                  </span>
+                  <span
+                    className={`absolute right-2 bottom-2 flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-white shadow ${
+                      picked ? 'bg-emerald-600' : 'bg-black/70 group-hover:bg-primary'
+                    }`}
+                  >
+                    {picked ? <CheckIcon className="size-3" /> : <PlusIcon className="size-3" />}
+                    {picked ? t('已加入') : t('加入参考')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 px-2.5 py-2">
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-semibold">{characterName(item)}</div>
+                    <div className="truncate text-[11px] text-muted-foreground">{characterTitle(item)}</div>
+                  </div>
+                  <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{item.id}</span>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </section>
 
       {/* 热门人像 Top10 速选区 */}
       <section className="rounded-[20px] bg-muted p-4">

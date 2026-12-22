@@ -1,22 +1,23 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation } from '@tanstack/react-router'
-import { CopyIcon, DicesIcon, LoaderCircleIcon, PersonStandingIcon, ShirtIcon, SparklesIcon, Trash2Icon, UserRoundIcon, XIcon } from 'lucide-react'
+import { CopyIcon, DicesIcon, IdCardIcon, LoaderCircleIcon, PersonStandingIcon, ShirtIcon, SparklesIcon, Trash2Icon, UserRoundIcon, XIcon } from 'lucide-react'
 import { toast } from '@/lib/notifications'
-import { costumesQuery, portraitsQuery, posesQuery } from '@/api/gallery'
+import { charactersQuery, costumesQuery, portraitsQuery, posesQuery } from '@/api/gallery'
 import { poseThumbPath, referenceImageUrl } from '@/lib/recipeImages'
 import { workflowIdentity } from '@/lib/comfyWorkflowParameters'
 import { Button } from '@/components/ui/button'
 import { buildRecipePrompt } from '@/services/aiShared'
 import { useStudio } from '@/store/studioStore'
-import { costumeName, portraitStyle, portraitTitle, poseName, t } from '@/i18n'
+import { characterName, characterTitle, costumeName, portraitStyle, portraitTitle, poseName, t } from '@/i18n'
 
 export function RecipeDock() {
   const { pathname } = useLocation()
-  const { recipe, apiConfig, isGenerating, setPortrait, setCostume, setPose, toggleRecipePoseDepth, clearRecipe, randomizeRecipe } = useStudio()
+  const { recipe, apiConfig, isGenerating, setCharacter, setPortrait, setCostume, setPose, toggleRecipePoseDepth, clearRecipe, randomizeRecipe } = useStudio()
   const qc = useQueryClient()
+  const isCharacterMode = recipe.mode === 'character'
   const extraCount = (recipe.extraImages || []).length
   const workflowImages = apiConfig.activeProvider === 'comfyui' && recipe.workflowImagesIdentity === workflowIdentity(apiConfig.comfyuiParams.workflowJson) ? Object.values(recipe.workflowImages || {}) : []
-  const count = [recipe.portrait, recipe.costume, recipe.pose].filter(Boolean).length + extraCount + workflowImages.length
+  const count = (isCharacterMode ? [recipe.character, recipe.costume, recipe.pose] : [recipe.portrait, recipe.costume, recipe.pose]).filter(Boolean).length + extraCount + workflowImages.length
 
   // 在合成台、设置页、指南页隐藏底部悬浮栏，避免与页面内组件重复
   if (pathname.startsWith('/studio') || pathname.startsWith('/settings') || pathname.startsWith('/guide')) {
@@ -24,6 +25,16 @@ export function RecipeDock() {
   }
 
   const handleRandom = async () => {
+    if (isCharacterMode) {
+      const [chars, posesRes] = await Promise.all([
+        qc.ensureQueryData(charactersQuery),
+        qc.ensureQueryData(posesQuery),
+      ])
+      const picked = chars[Math.floor(Math.random() * chars.length)]
+      if (picked) setCharacter(picked)
+      randomizeRecipe({ poses: posesRes.items })
+      return
+    }
     const [posesRes, costumes, portraits] = await Promise.all([
       qc.ensureQueryData(posesQuery),
       qc.ensureQueryData(costumesQuery),
@@ -46,6 +57,39 @@ export function RecipeDock() {
     <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto mt-4 w-full max-w-5xl [@media(max-height:30rem)]:static">
       <div className="flex flex-col gap-2 rounded-2xl border border-border/80 bg-card/95 p-2 shadow-lg backdrop-blur-md @3xl/main:flex-row @3xl/main:items-center @3xl/main:justify-between sm:px-3.5 sm:py-2.5">
         <div className="grid min-w-0 max-w-full flex-1 grid-cols-3 gap-1.5 sm:gap-2">
+          {isCharacterMode ? (
+            <div className="relative col-span-2 flex min-w-0 items-center gap-2 rounded-xl bg-muted/80 p-1.5 sm:p-2">
+              {recipe.character ? (
+                <>
+                  <img
+                    src={referenceImageUrl(recipe.character.缩略图)}
+                    alt={characterName(recipe.character)}
+                    className="h-8 w-12 shrink-0 rounded-md object-cover sm:h-10 sm:w-15"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[11px] font-medium sm:text-xs">{characterName(recipe.character)}</div>
+                    <div className="truncate text-[10px] text-muted-foreground">{characterTitle(recipe.character)}</div>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={t('清除角色设定卡')}
+                    onClick={() => setCharacter(null)}
+                    className="shrink-0 rounded-full p-0.5 text-muted-foreground hover:text-foreground"
+                  >
+                    <XIcon className="size-3" />
+                  </button>
+                </>
+              ) : (
+                <Link to="/characters" className="flex min-w-0 flex-1 items-center gap-2 text-muted-foreground hover:text-foreground">
+                  <div className="flex h-8 w-11 shrink-0 items-center justify-center rounded-md bg-background/80 sm:h-10 sm:w-14">
+                    <IdCardIcon className="size-4" />
+                  </div>
+                  <span className="truncate text-[11px] sm:text-xs">{t('选择原创角色卡')}</span>
+                </Link>
+              )}
+            </div>
+          ) : (
+            <>
           {/* Slot 1: Portrait */}
           <div className="relative flex min-w-0 flex-col items-start gap-1.5 rounded-xl bg-muted/80 p-1.5 @md/main:flex-row @md/main:items-center sm:gap-2 sm:p-2">
             {recipe.portrait ? (
@@ -107,6 +151,8 @@ export function RecipeDock() {
               </Link>
             )}
           </div>
+            </>
+          )}
 
           {/* Slot 3: Pose */}
           <div className="relative flex min-w-0 flex-col items-start gap-1.5 rounded-xl bg-muted/80 p-1.5 @md/main:flex-row @md/main:items-center sm:gap-2 sm:p-2">

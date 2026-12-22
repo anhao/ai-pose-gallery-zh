@@ -31,11 +31,14 @@ APP_DATA=(
   data/costume-gia-anime-zh.json
   data/costume-shisei-zh.json
   data/portrait-zh.json
+  data/character-zh.json
   data/i18n/en/poses.json
   data/i18n/en/costumes.json
+  data/i18n/en/characters.json
   data/i18n/en/terms.json
   data/i18n/th/poses.json
   data/i18n/th/costumes.json
+  data/i18n/th/characters.json
   data/i18n/th/terms.json
 )
 for f in "${APP_DATA[@]}"; do

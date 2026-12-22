@@ -1,4 +1,4 @@
-import type { CostumeItem, PortraitItem, PoseItem, RecipeState } from '@/types/gallery'
+import type { CharacterCardItem, CostumeItem, PortraitItem, PoseItem, RecipeState } from '@/types/gallery'
 
 export function referenceImageUrl(src: string): string {
   return /^(data:|blob:|https?:\/\/|\/)/i.test(src) ? src : `/${src}`
@@ -38,11 +38,17 @@ export function uploadedReferences(name: string, url: string, width: number, hei
   const pose: PoseItem = {
     ...base, 体系: '上传', 姿势编号: '', 分类: '上传', 姿势名称: name, 角度: '',
   }
-  return { portrait, costume, pose }
+  const character: CharacterCardItem = {
+    ...base, 姓名: name, 性别: '', 年龄: '', 身高: '', 画风: '自定义', 分类: '上传',
+    发型: '', 标题: name, 标签: [], 穿搭摘要: '', 色卡: [], 宽: width, 高: height, 字节数: bytes,
+  }
+  return { portrait, costume, pose, character }
 }
 
 export function recipeBackup(recipe: RecipeState): RecipeState {
   return {
+    mode: recipe.mode,
+    character: recipe.character?.source === 'upload' ? null : (recipe.character ?? null),
     portrait: recipe.portrait?.source === 'upload' ? null : recipe.portrait,
     costume: recipe.costume?.source === 'upload' ? null : recipe.costume,
     pose: recipe.pose?.source === 'upload' ? null : recipe.pose,
