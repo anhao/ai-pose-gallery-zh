@@ -105,16 +105,28 @@ def _build_portrait_prompts(item: dict) -> tuple[str, str]:
     return zh, en
 
 
-def _pose_image_rel_path(item: dict, use_depth: bool = False) -> str:
-    raw = str(item.get("原图", "")).lstrip("/")
-    if use_depth and raw.startswith("img/") and not raw.startswith("img/depth/"):
-        stem = raw[len("img/") :].rsplit(".", 1)[0]
-        return f"img/depth/{stem}.webp"
-    return raw
+def _pose_image_rel_path(item: dict, use_depth: bool = False, pose_mode: str = "3D人偶") -> str:
+    if use_depth or pose_mode == "深度图":
+        if item.get("深度图"):
+            return str(item["深度图"]).lstrip("/")
+        raw = str(item.get("原图", "")).lstrip("/")
+        if raw.startswith("img/") and not raw.startswith("img/depth/"):
+            stem = raw[len("img/") :].rsplit(".", 1)[0]
+            return f"img/depth/{stem}.webp"
+        return raw
+    if pose_mode == "1:1线稿":
+        if item.get("线稿图"):
+            return str(item["线稿图"]).lstrip("/")
+        raw = str(item.get("原图", "")).lstrip("/")
+        if raw.startswith("img/") and not raw.startswith("img/lineart/"):
+            stem = raw[len("img/") :].rsplit(".", 1)[0]
+            return f"img/lineart/{stem}.webp"
+        return raw
+    return str(item.get("原图", "")).lstrip("/")
 
 
 class PoseGalleryNode:
-    """从 1,439 张 3D 素体姿势库中选择姿势参考图并输出 IMAGE 与提示词。"""
+    """从 2,100 视角（6,300 张）自研原创姿势库中选择 3D人偶 / 1:1线稿 / 深度图并输出 IMAGE 与提示词。"""
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -131,6 +143,7 @@ class PoseGalleryNode:
             },
             "optional": {
                 "use_depth": ("BOOLEAN", {"default": False}),
+                "pose_mode": (["3D人偶", "1:1线稿", "深度图"], {"default": "3D人偶"}),
             },
         }
 
@@ -147,10 +160,11 @@ class PoseGalleryNode:
         height: int = 1280,
         flip_horizontal: bool = False,
         use_depth: bool = False,
+        pose_mode: str = "3D人偶",
     ):
         item = find_item("pose", image_id)
         pil_img = _load_pil_image(
-            _pose_image_rel_path(item, use_depth=use_depth),
+            _pose_image_rel_path(item, use_depth=use_depth, pose_mode=pose_mode),
             resize_mode=resize_mode,
             width=width,
             height=height,
@@ -277,6 +291,7 @@ class CharacterRecipeNode:
             },
             "optional": {
                 "use_depth": ("BOOLEAN", {"default": False}),
+                "pose_mode": (["3D人偶", "1:1线稿", "深度图"], {"default": "3D人偶"}),
                 "costume_view": (["front", "diag", "side", "back"], {"default": "front"}),
             },
         }
@@ -305,6 +320,7 @@ class CharacterRecipeNode:
         height: int = 1280,
         flip_pose_horizontal: bool = False,
         use_depth: bool = False,
+        pose_mode: str = "3D人偶",
         costume_view: str = "front",
     ):
         portrait_item = find_item("portrait", portrait_id)
@@ -318,7 +334,7 @@ class CharacterRecipeNode:
             costume_item["原图"], resize_mode=resize_mode, width=width, height=height
         )
         pose_pil = _load_pil_image(
-            _pose_image_rel_path(pose_item, use_depth=use_depth),
+            _pose_image_rel_path(pose_item, use_depth=use_depth, pose_mode=pose_mode),
             resize_mode=resize_mode,
             width=width,
             height=height,

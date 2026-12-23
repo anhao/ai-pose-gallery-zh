@@ -1,13 +1,20 @@
-import type { CostumeItem, PortraitItem, PoseItem, RecipeState } from '@/types/gallery'
+import type { CostumeItem, PortraitItem, PoseItem, PoseRenderMode, RecipeState } from '@/types/gallery'
 
 export type ReferenceSlot = 'portrait' | 'costume' | 'pose'
 export type RandomScope = 'similar' | 'all'
 export interface ReferencePools { portraits?: PortraitItem[]; costumes?: CostumeItem[]; poses?: PoseItem[] }
 
 /** Pools are already filtered by the current safety setting. */
-export function randomSlot(recipe: RecipeState, slot: ReferenceSlot, scope: RandomScope, pools: ReferencePools, useDepth: boolean): RecipeState | null {
+export function randomSlot(
+  recipe: RecipeState,
+  slot: ReferenceSlot,
+  scope: RandomScope,
+  pools: ReferencePools,
+  poseModeOrDepth: PoseRenderMode | boolean = '3d',
+): RecipeState | null {
   const current = recipe[slot]
   if (scope === 'similar' && current?.source === 'upload') return null
+  const poseMode: PoseRenderMode = typeof poseModeOrDepth === 'boolean' ? (poseModeOrDepth ? 'depth' : '3d') : poseModeOrDepth
   let candidates: Array<PortraitItem | CostumeItem | PoseItem>
   if (slot === 'portrait') {
     const selected = recipe.portrait
@@ -24,5 +31,5 @@ export function randomSlot(recipe: RecipeState, slot: ReferenceSlot, scope: Rand
   }
   if (!candidates.length) return null
   const picked = candidates[Math.floor(Math.random() * candidates.length)]
-  return { ...recipe, [slot]: slot === 'pose' ? { ...picked, useDepth } : picked }
+  return { ...recipe, [slot]: slot === 'pose' ? { ...picked, poseMode, useDepth: poseMode === 'depth' } : picked }
 }

@@ -3,7 +3,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { CopyIcon, DicesIcon, IdCardIcon, LoaderCircleIcon, PersonStandingIcon, ShirtIcon, SparklesIcon, Trash2Icon, UserRoundIcon, XIcon } from 'lucide-react'
 import { toast } from '@/lib/notifications'
 import { charactersQuery, costumesQuery, portraitsQuery, posesQuery } from '@/api/gallery'
-import { poseThumbPath, referenceImageUrl } from '@/lib/recipeImages'
+import { getPoseMode, poseThumbPath, referenceImageUrl } from '@/lib/recipeImages'
 import { workflowIdentity } from '@/lib/comfyWorkflowParameters'
 import { Button } from '@/components/ui/button'
 import { buildRecipePrompt } from '@/services/aiShared'
@@ -12,16 +12,17 @@ import { characterName, characterTitle, costumeName, portraitStyle, portraitTitl
 
 export function RecipeDock() {
   const { pathname } = useLocation()
-  const { recipe, apiConfig, isGenerating, setCharacter, setPortrait, setCostume, setPose, toggleRecipePoseDepth, clearRecipe, randomizeRecipe } = useStudio()
+  const { recipe, apiConfig, isGenerating, setCharacter, setPortrait, setCostume, setPose, cycleRecipePoseMode, clearRecipe, randomizeRecipe } = useStudio()
   const qc = useQueryClient()
   const isCharacterMode = recipe.mode === 'character'
   const extraCount = (recipe.extraImages || []).length
   const workflowImages = apiConfig.activeProvider === 'comfyui' && recipe.workflowImagesIdentity === workflowIdentity(apiConfig.comfyuiParams.workflowJson) ? Object.values(recipe.workflowImages || {}) : []
   const count = (isCharacterMode ? [recipe.character, recipe.costume, recipe.pose] : [recipe.portrait, recipe.costume, recipe.pose]).filter(Boolean).length + extraCount + workflowImages.length
 
-  // 在合成台、设置页、MCP 接入页、指南页隐藏底部悬浮栏，避免与页面内组件重复
+  // 在合成台、角色卡创作台、设置页、MCP 接入页、指南页隐藏底部悬浮栏，避免与页面内组件重复
   if (
     pathname.startsWith('/studio') ||
+    pathname.startsWith('/character-studio') ||
     pathname.startsWith('/settings') ||
     pathname.startsWith('/mcp-guide') ||
     pathname.startsWith('/guide')
@@ -170,17 +171,22 @@ export function RecipeDock() {
                 />
                 <div className="min-w-0 max-w-full flex-1">
                   <div className="truncate text-[11px] font-medium sm:text-xs" title={poseName(recipe.pose)}>{poseName(recipe.pose)}</div>
-                  {recipe.pose.source !== 'upload' && (
-                    <button
-                      type="button"
-                      onClick={toggleRecipePoseDepth}
-                      className="mt-0.5 inline-flex items-center gap-1 rounded bg-background/80 px-1 py-0.5 text-[10px] leading-none text-muted-foreground hover:text-foreground"
-                    >
-                      <span className={!recipe.pose.useDepth ? 'font-semibold text-foreground' : ''}>{t('白模')}</span>
-                      <span>/</span>
-                      <span className={recipe.pose.useDepth ? 'font-semibold text-primary' : ''}>{t('深度')}</span>
-                    </button>
-                  )}
+                  {recipe.pose.source !== 'upload' && (() => {
+                    const poseMode = getPoseMode(recipe.pose)
+                    return (
+                      <button
+                        type="button"
+                        onClick={cycleRecipePoseMode}
+                        className="mt-0.5 inline-flex items-center gap-0.5 rounded bg-background/80 px-1 py-0.5 text-[10px] leading-none text-muted-foreground hover:text-foreground"
+                      >
+                        <span className={poseMode === '3d' ? 'font-semibold text-foreground' : ''}>{t('3D')}</span>
+                        <span>/</span>
+                        <span className={poseMode === 'lineart' ? 'font-semibold text-primary' : ''}>{t('线稿')}</span>
+                        <span>/</span>
+                        <span className={poseMode === 'depth' ? 'font-semibold text-primary' : ''}>{t('深度')}</span>
+                      </button>
+                    )
+                  })()}
                 </div>
                 <button
                   type="button"

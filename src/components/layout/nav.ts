@@ -9,6 +9,7 @@ import {
   ShirtIcon,
   SparklesIcon,
   UserRoundIcon,
+  WandSparklesIcon,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -31,13 +32,14 @@ export const navGroups: NavGroup[] = [
     items: [
       { title: '图库总览', to: '/', icon: LayoutDashboardIcon },
       { title: 'AI 角色合成台', to: '/studio', icon: SparklesIcon, badge: 'PRO' },
+      { title: '角色卡创作台', to: '/character-studio', icon: WandSparklesIcon, isNew: true },
     ],
   },
   {
     label: '四大参考图库',
     items: [
       { title: '原创角色卡', to: '/characters', icon: IdCardIcon, badge: '1,000', isNew: true },
-      { title: '动作姿势库', to: '/poses', icon: PersonStandingIcon, badge: '1,439' },
+      { title: '动作姿势库', to: '/poses', icon: PersonStandingIcon, badge: '2,100' },
       { title: '服装穿搭库', to: '/costumes', icon: ShirtIcon, badge: '3,224' },
       { title: '人像颜值库', to: '/portraits', icon: UserRoundIcon, badge: '1,499' },
     ],

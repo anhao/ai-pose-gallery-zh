@@ -23,10 +23,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { poseImagePath, poseThumbPath } from '@/lib/recipeImages'
+import { getPoseMode, poseImagePath, poseThumbPath } from '@/lib/recipeImages'
 import { cn } from '@/lib/utils'
 import { useStudio } from '@/store/studioStore'
-import type { PoseGroup, PoseItem } from '@/types/gallery'
+import type { PoseGroup, PoseItem, PoseRenderMode } from '@/types/gallery'
 import { localSearchText, poseName, t, term } from '@/i18n'
 
 export const Route = createFileRoute('/poses')({
@@ -38,7 +38,7 @@ export const Route = createFileRoute('/poses')({
 
 function PosesPage() {
   const { data } = useSuspenseQuery(posesQuery)
-  const { recipe, togglePose, safeMode, requestUnlockNsfw, poseDepthMode, setPoseDepthMode } = useStudio()
+  const { recipe, togglePose, safeMode, requestUnlockNsfw, poseRenderMode, setPoseRenderMode } = useStudio()
 
   const [line, setLine] = useState('')
   const [category, setCategory] = useState('all')
@@ -143,32 +143,31 @@ function PosesPage() {
         title={t('动作姿势库')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {/* 素体白模 / 深度图 切换 */}
+            {/* 3D人偶 / 线稿 / 深度图 三模式切换 */}
             <div className="inline-flex items-center rounded-lg border border-border/70 bg-muted p-0.5">
-              <button
-                type="button"
-                onClick={() => setPoseDepthMode(false)}
-                className={cn(
-                  'rounded-md px-2.5 py-1 text-xs font-medium transition',
-                  !poseDepthMode
-                    ? 'bg-background text-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {t('素体白模')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPoseDepthMode(true)}
-                className={cn(
-                  'rounded-md px-2.5 py-1 text-xs font-medium transition',
-                  poseDepthMode
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {t('深度图 (Depth)')}
-              </button>
+              {(
+                [
+                  { id: '3d', label: t('3D人偶') },
+                  { id: 'lineart', label: t('线稿') },
+                  { id: 'depth', label: t('深度图') },
+                ] as const satisfies ReadonlyArray<{ id: PoseRenderMode; label: string }>
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPoseRenderMode(opt.id)}
+                  className={cn(
+                    'rounded-md px-2.5 py-1 text-xs font-medium transition',
+                    poseRenderMode === opt.id
+                      ? opt.id === '3d'
+                        ? 'bg-background text-foreground shadow-xs'
+                        : 'bg-primary text-primary-foreground shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -239,7 +238,7 @@ function PosesPage() {
             type="button"
             onClick={() =>
               requestUnlockNsfw(() => {
-                setLine('全身单人・性感系')
+                setLine('')
                 setCategory('all')
                 setShown(60)
               })
@@ -326,13 +325,13 @@ function PosesPage() {
               >
                 <div
                   onClick={() => setViewer({ groupIndex: gIdx, item })}
-                  className="relative aspect-3/4 cursor-zoom-in overflow-hidden rounded-2xl bg-background"
+                  className="relative aspect-2/3 cursor-zoom-in overflow-hidden rounded-2xl bg-background"
                 >
                   <img
-                    src={`/${poseThumbPath(item, poseDepthMode)}`}
+                    src={`/${poseThumbPath(item, poseRenderMode)}`}
                     alt={`${poseName(group)} · ${term(item.角度)}`}
                     loading="lazy"
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    className="h-full w-full object-contain transition duration-300 group-hover:scale-105"
                   />
                   <div className="absolute inset-x-2 top-2 flex items-center justify-between gap-1">
                     <span className="rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
@@ -384,10 +383,10 @@ function PosesPage() {
                         )}
                       >
                         <img
-                          src={`/${poseThumbPath(angItem, poseDepthMode)}`}
+                          src={`/${poseThumbPath(angItem, poseRenderMode)}`}
                           alt={term(ang)}
                           loading="lazy"
-                          className="aspect-square w-full rounded-md object-cover"
+                          className="aspect-2/3 w-full rounded-md object-contain"
                         />
                         <span className="mt-0.5 block text-center text-[9px] text-muted-foreground">{term(ang)}</span>
                       </button>
@@ -410,13 +409,13 @@ function PosesPage() {
               >
                 <div
                   onClick={() => setViewer({ groupIndex: Math.max(0, gIdx), item })}
-                  className="relative aspect-3/4 cursor-zoom-in overflow-hidden rounded-2xl bg-background"
+                  className="relative aspect-2/3 cursor-zoom-in overflow-hidden rounded-2xl bg-background"
                 >
                   <img
-                    src={`/${poseThumbPath(item, poseDepthMode)}`}
+                    src={`/${poseThumbPath(item, poseRenderMode)}`}
                     alt={poseName(item)}
                     loading="lazy"
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    className="h-full w-full object-contain transition duration-300 group-hover:scale-105"
                   />
                   <div className="absolute inset-x-2 top-2 flex items-center justify-between gap-1">
                     <span className="rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
@@ -465,8 +464,18 @@ function PosesPage() {
           {viewer && (() => {
             const grp = filteredGroups[viewer.groupIndex]
             const it = viewer.item
-            const picked = recipe.pose?.id === it.id && Boolean(recipe.pose?.useDepth) === poseDepthMode
-            const activeImgPath = poseImagePath(it, poseDepthMode)
+            const picked = recipe.pose?.id === it.id && getPoseMode(recipe.pose) === poseRenderMode
+            const activeImgPath = poseImagePath(it, poseRenderMode)
+            const modeShortLabel =
+              poseRenderMode === '3d' ? t('3D人偶') : poseRenderMode === 'lineart' ? t('线稿') : t('深度图')
+            const modeFullLabel =
+              poseRenderMode === '3d'
+                ? t('3D 球关节人偶')
+                : poseRenderMode === 'lineart'
+                  ? t('1:1 漫画线稿')
+                  : t('深度图 (Depth Map)')
+            const downloadLabel =
+              poseRenderMode === '3d' ? t('下载 3D 图') : poseRenderMode === 'lineart' ? t('下载线稿') : t('下载深度图')
             return (
               <div className="grid md:grid-cols-[1fr_300px]">
                 <div className="relative flex max-h-[78dvh] min-h-[min(360px,65dvh)] items-center justify-center bg-muted/60 p-4">
@@ -508,26 +517,29 @@ function PosesPage() {
                         <Badge>{it.姿势编号}</Badge>
                         <Badge variant="outline">{term(it.角度)}</Badge>
                         <div className="ml-auto inline-flex items-center rounded-md border bg-muted p-0.5">
-                          <button
-                            type="button"
-                            onClick={() => setPoseDepthMode(false)}
-                            className={cn(
-                              'rounded px-2 py-0.5 text-[11px] font-medium transition',
-                              !poseDepthMode ? 'bg-background text-foreground shadow-2xs' : 'text-muted-foreground'
-                            )}
-                          >
-                            {t('白模')}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setPoseDepthMode(true)}
-                            className={cn(
-                              'rounded px-2 py-0.5 text-[11px] font-medium transition',
-                              poseDepthMode ? 'bg-primary text-primary-foreground shadow-2xs' : 'text-muted-foreground'
-                            )}
-                          >
-                            {t('深度图')}
-                          </button>
+                          {(
+                            [
+                              { id: '3d', label: t('3D') },
+                              { id: 'lineart', label: t('线稿') },
+                              { id: 'depth', label: t('深度') },
+                            ] as const satisfies ReadonlyArray<{ id: PoseRenderMode; label: string }>
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setPoseRenderMode(opt.id)}
+                              className={cn(
+                                'rounded px-2 py-0.5 text-[11px] font-medium transition',
+                                poseRenderMode === opt.id
+                                  ? opt.id === '3d'
+                                    ? 'bg-background text-foreground shadow-2xs'
+                                    : 'bg-primary text-primary-foreground shadow-2xs'
+                                  : 'text-muted-foreground'
+                              )}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
                         </div>
                       </div>
                       <DialogTitle className="mt-2 text-lg leading-snug">{poseName(it)}</DialogTitle>
@@ -564,7 +576,7 @@ function PosesPage() {
                                   angItem.id === it.id ? 'border-primary bg-muted' : 'border-transparent opacity-70'
                                 )}
                               >
-                                <img src={`/${poseThumbPath(angItem, poseDepthMode)}`} alt={term(ang)} className="aspect-square w-full rounded object-cover" />
+                                <img src={`/${poseThumbPath(angItem, poseRenderMode)}`} alt={term(ang)} className="aspect-2/3 w-full rounded object-contain" />
                                 <span className="mt-0.5 block text-center text-[10px]">{term(ang)}</span>
                               </button>
                             )
@@ -579,22 +591,22 @@ function PosesPage() {
                       <dt className="text-muted-foreground">{t('动作分类')}</dt>
                       <dd className="font-medium">{term(it.分类)}</dd>
                       <dt className="text-muted-foreground">{t('当前模式')}</dt>
-                      <dd className="font-medium">{poseDepthMode ? t('深度图 (Depth Map)') : t('3D 素体白模')}</dd>
+                      <dd className="font-medium">{modeFullLabel}</dd>
                       <dt className="text-muted-foreground">{t('原图尺寸')}</dt>
-                      <dd className="font-medium">900 × 1200 {poseDepthMode ? 'WebP' : 'PNG'}</dd>
+                      <dd className="font-medium">800 × 1200 WebP</dd>
                     </dl>
                   </div>
 
                   <div className="flex flex-col gap-2">
                     <Button onClick={() => togglePose(it)} variant={picked ? 'secondary' : 'default'}>
                       {picked ? <CheckIcon className="size-4" /> : <PlusIcon className="size-4" />}
-                      {picked ? t('已在角色配方中（点击移除）') : t('加入角色配方（{mode}）', { mode: poseDepthMode ? t('深度图') : t('白模') })}
+                      {picked ? t('已在角色配方中（点击移除）') : t('加入角色配方（{mode}）', { mode: modeShortLabel })}
                     </Button>
                     <div className="grid grid-cols-2 gap-2">
                       <Button variant="outline" size="sm" asChild>
-                        <a href={`/${activeImgPath}`} download={`${it.id}${poseDepthMode ? '_depth.webp' : '.png'}`}>
+                        <a href={`/${activeImgPath}`} download={`${it.id}_${poseRenderMode}.webp`}>
                           <DownloadIcon className="size-3.5" />
-                          {poseDepthMode ? t('下载深度图') : t('下载 PNG')}
+                          {downloadLabel}
                         </a>
                       </Button>
                       <Button variant="outline" size="sm" asChild>

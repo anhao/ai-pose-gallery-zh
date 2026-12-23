@@ -61,7 +61,7 @@ import {
   stitchRecipeCanvas,
   STYLE_PRESETS,
 } from '@/services/aiGenerator'
-import { poseImagePath, poseThumbPath, referenceImageUrl, uploadedReferences } from '@/lib/recipeImages'
+import { getPoseMode, poseImagePath, poseThumbPath, referenceImageUrl, uploadedReferences } from '@/lib/recipeImages'
 import { useStudio } from '@/store/studioStore'
 import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
 import type { RandomScope, ReferenceSlot } from '@/lib/randomRecipe'
@@ -105,7 +105,7 @@ function StudioPage() {
     setPortrait,
     setCostume,
     setPose,
-    toggleRecipePoseDepth,
+    setPoseRenderMode,
     addExtraImage,
     removeExtraImage,
     updateExtraImageName,
@@ -830,35 +830,34 @@ function StudioPage() {
                           {recipe.pose.source !== 'upload' && (
                             <div
                               role="group"
-                              aria-label={t('切换素体白模或深度图')}
+                              aria-label={t('切换 3D人偶、线稿或深度图')}
                               className="inline-flex shrink-0 items-center rounded-md border border-border/70 bg-muted/70 p-0.5 text-[10px] leading-none"
                             >
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (recipe.pose?.useDepth) toggleRecipePoseDepth()
-                                }}
-                                className={`rounded px-1.5 py-0.5 font-medium transition ${
-                                  !recipe.pose.useDepth
-                                    ? 'bg-background text-foreground shadow-xs'
-                                    : 'text-muted-foreground hover:text-foreground'
-                                }`}
-                              >
-                                {t('白模')}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (!recipe.pose?.useDepth) toggleRecipePoseDepth()
-                                }}
-                                className={`rounded px-1.5 py-0.5 font-medium transition ${
-                                  recipe.pose.useDepth
-                                    ? 'bg-primary text-primary-foreground shadow-xs'
-                                    : 'text-muted-foreground hover:text-foreground'
-                                }`}
-                              >
-                                {t('深度')}
-                              </button>
+                              {(
+                                [
+                                  { id: '3d', label: t('3D') },
+                                  { id: 'lineart', label: t('线稿') },
+                                  { id: 'depth', label: t('深度') },
+                                ] as const
+                              ).map((opt) => {
+                                const active = getPoseMode(recipe.pose) === opt.id
+                                return (
+                                  <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() => setPoseRenderMode(opt.id)}
+                                    className={`rounded px-1.5 py-0.5 font-medium transition ${
+                                      active
+                                        ? opt.id === '3d'
+                                          ? 'bg-background text-foreground shadow-xs'
+                                          : 'bg-primary text-primary-foreground shadow-xs'
+                                        : 'text-muted-foreground hover:text-foreground'
+                                    }`}
+                                  >
+                                    {opt.label}
+                                  </button>
+                                )
+                              })}
                             </div>
                           )}
                         </div>

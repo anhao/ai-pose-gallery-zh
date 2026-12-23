@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   CheckIcon,
   ChevronLeftIcon,
@@ -13,6 +13,7 @@ import {
   SearchIcon,
   ShuffleIcon,
   SparklesIcon,
+  WandSparklesIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { charactersQuery } from '@/api/gallery'
@@ -129,6 +130,12 @@ function CharactersPage() {
               <SparklesIcon className="size-3 text-primary" />
               {t('三视图 + 服装拆解 · {n} 张', { n: characters.length })}
             </Badge>
+            <Button variant="default" size="sm" className="h-8 gap-1.5 text-xs" asChild>
+              <Link to="/character-studio">
+                <WandSparklesIcon className="size-3.5" />
+                {t('制作角色卡')}
+              </Link>
+            </Button>
             <Button
               variant={shuffleSeed > 0 ? 'default' : 'outline'}
               size="sm"

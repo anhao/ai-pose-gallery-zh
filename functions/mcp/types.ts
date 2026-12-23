@@ -19,6 +19,8 @@ export interface CharacterCardRecord {
   检索: string
 }
 
+export type PoseAssetMode = '3d' | 'lineart' | 'depth'
+
 export interface PoseRecord {
   id: string
   体系: string
@@ -28,6 +30,8 @@ export interface PoseRecord {
   角度: string
   缩略图: string
   原图: string
+  线稿图?: string
+  深度图?: string
   检索: string
 }
 

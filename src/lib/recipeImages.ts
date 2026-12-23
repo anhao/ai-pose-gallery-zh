@@ -1,29 +1,48 @@
-import type { CharacterCardItem, CostumeItem, PortraitItem, PoseItem, RecipeState } from '@/types/gallery'
+import type { CharacterCardItem, CostumeItem, PortraitItem, PoseItem, PoseRenderMode, RecipeState } from '@/types/gallery'
 
 export function referenceImageUrl(src: string): string {
   return /^(data:|blob:|https?:\/\/|\/)/i.test(src) ? src : `/${src}`
 }
 
-export function poseThumbPath(pose: PoseItem, useDepth = Boolean(pose.useDepth)): string {
-  const raw = pose.缩略图
-  if (pose.source === 'upload' || !useDepth || /^(data:|blob:|https?:\/\/)/i.test(raw)) return raw
+export function getPoseMode(pose?: PoseItem | null, fallback: PoseRenderMode = '3d'): PoseRenderMode {
+  if (!pose || pose.source === 'upload') return '3d'
+  if (pose.poseMode === '3d' || pose.poseMode === 'lineart' || pose.poseMode === 'depth') return pose.poseMode
+  if (pose.useDepth) return 'depth'
+  return fallback
+}
+
+function normalizeMode(pose: PoseItem, mode?: PoseRenderMode | boolean): PoseRenderMode {
+  if (typeof mode === 'boolean') return mode ? 'depth' : '3d'
+  if (mode === '3d' || mode === 'lineart' || mode === 'depth') return mode
+  return getPoseMode(pose)
+}
+
+function derivePoseVariant(raw: string, variantDir: 'img/lineart/' | 'img/depth/'): string {
   const clean = raw.replace(/^\/+/, '')
-  if (clean.startsWith('thumbs/depth/')) return raw
+  if (clean.startsWith(variantDir)) return clean
+  if (clean.startsWith('img/')) {
+    return `${variantDir}${clean.slice('img/'.length).replace(/\.(png|jpe?g)$/i, '.webp')}`
+  }
   if (clean.startsWith('thumbs/')) {
-    return `thumbs/depth/${clean.slice('thumbs/'.length).replace(/\.(jpe?g|png)$/i, '.webp')}`
+    return `${variantDir}${clean.slice('thumbs/'.length).replace(/\.(jpe?g|png)$/i, '.webp')}`
   }
   return raw
 }
 
-export function poseImagePath(pose: PoseItem, useDepth = Boolean(pose.useDepth)): string {
+export function poseThumbPath(pose: PoseItem, mode?: PoseRenderMode | boolean): string {
+  const raw = pose.缩略图
+  const resolved = normalizeMode(pose, mode)
+  if (pose.source === 'upload' || resolved === '3d' || /^(data:|blob:|https?:\/\/)/i.test(raw)) return raw
+  if (resolved === 'lineart') return pose.线稿图 || derivePoseVariant(pose.原图 || raw, 'img/lineart/')
+  return pose.深度图 || derivePoseVariant(pose.原图 || raw, 'img/depth/')
+}
+
+export function poseImagePath(pose: PoseItem, mode?: PoseRenderMode | boolean): string {
   const raw = pose.原图 || pose.缩略图
-  if (pose.source === 'upload' || !useDepth || /^(data:|blob:|https?:\/\/)/i.test(raw)) return raw
-  const clean = raw.replace(/^\/+/, '')
-  if (clean.startsWith('img/depth/')) return raw
-  if (clean.startsWith('img/')) {
-    return `img/depth/${clean.slice('img/'.length).replace(/\.(png|jpe?g)$/i, '.webp')}`
-  }
-  return raw
+  const resolved = normalizeMode(pose, mode)
+  if (pose.source === 'upload' || resolved === '3d' || /^(data:|blob:|https?:\/\/)/i.test(raw)) return raw
+  if (resolved === 'lineart') return pose.线稿图 || derivePoseVariant(raw, 'img/lineart/')
+  return pose.深度图 || derivePoseVariant(raw, 'img/depth/')
 }
 
 export function uploadedReferences(name: string, url: string, width: number, height: number, bytes: number) {

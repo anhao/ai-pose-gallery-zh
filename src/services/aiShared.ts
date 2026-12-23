@@ -2,7 +2,7 @@
 // 入口 chunk（main.tsx → studioStore / AppHeader / AppSidebar / RecipeDock）只需要这些符号，
 // 与 aiGenerator.ts 的网络实现分离后，首屏不再打包全部 provider 客户端。
 import type { ExtraReferenceImage, ImageProviderId, ImagineArtParams, PixAiParams, RecipeState } from '@/types/gallery'
-import { poseImagePath, referenceImageUrl } from '@/lib/recipeImages'
+import { getPoseMode, poseImagePath, referenceImageUrl } from '@/lib/recipeImages'
 import qwen2509ThreeImageWorkflow from '@/workflows/qwen_image_edit_2509_3img.api.json'
 
 
@@ -393,9 +393,11 @@ export async function stitchRecipeCanvas(recipe: RecipeState): Promise<string> {
     })
   }
   if (active.pose) {
+    const mode = getPoseMode(active.pose)
+    const modeTag = mode === 'depth' ? ' · 深度图' : mode === 'lineart' ? ' · 线稿' : ''
     list.push({
       tag: `图${idx++} · 姿势`,
-      sub: `${active.pose.姿势名称}（${active.pose.角度}${active.pose.useDepth ? ' · 深度图' : ''}）`,
+      sub: `${active.pose.姿势名称}（${active.pose.角度}${modeTag}）`,
       src: poseImagePath(active.pose),
     })
   }
