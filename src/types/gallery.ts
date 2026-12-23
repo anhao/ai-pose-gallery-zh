@@ -1,6 +1,10 @@
+export type PoseRenderMode = '3d' | 'lineart' | 'depth'
+
 export interface PoseItem {
   source?: 'upload'
-  /** 是否使用灰阶深度图（Depth Map）代替素体白模 */
+  /** 姿势渲染模式：3D人偶 / 1:1线稿 / 深度图 */
+  poseMode?: PoseRenderMode
+  /** 兼容旧版持久化：是否使用灰阶深度图（Depth Map） */
   useDepth?: boolean
   id: string
   体系: string
@@ -10,6 +14,8 @@ export interface PoseItem {
   角度: string
   缩略图: string
   原图: string
+  线稿图?: string
+  深度图?: string
   检索: string
 }
 
