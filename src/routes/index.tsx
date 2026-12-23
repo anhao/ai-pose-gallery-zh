@@ -6,6 +6,7 @@ import {
   FlameIcon,
   LayersIcon,
   PersonStandingIcon,
+  PlugIcon,
   PlusIcon,
   ShirtIcon,
   SparklesIcon,
@@ -51,7 +52,20 @@ function DashboardPage() {
 
   return (
     <>
-      <PageHeader title={t('AI 角色参考库')} />
+      <PageHeader
+        title={t('AI 角色参考库')}
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/mcp-guide">
+              <PlugIcon className="size-3.5" />
+              {t('MCP 接入')}
+              <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[9px] leading-none font-bold tracking-wide text-white uppercase">
+                NEW
+              </span>
+            </Link>
+          </Button>
+        }
+      />
 
       {/* 核心数据指标卡片 */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

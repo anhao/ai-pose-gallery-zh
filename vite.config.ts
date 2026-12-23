@@ -1,4 +1,6 @@
 import fs from 'node:fs'
+import { GalleryRepository } from './functions/mcp/galleryStore.ts'
+import { handleMcpRequest } from './functions/mcp/server.ts'
 import { handleProxy as forwardProxy } from './functions/api/proxy.ts'
 import path from 'node:path'
 import { Readable } from 'node:stream'
@@ -26,6 +28,58 @@ const MIME: Record<string, string> = {
 function localAssetsAndProxyPlugin(): Plugin {
   const rootDir = import.meta.dirname
   const prefixes = ['/data/', '/thumbs/', '/img/', '/og-cover.jpg', '/robots.txt', '/sitemap.xml']
+  const localMcpRepo = new GalleryRepository({
+    async loadJson<T>(assetPath: string): Promise<T> {
+      const clean = assetPath.replace(/^\/+/, '')
+      const full = path.resolve(rootDir, clean)
+      if (!full.startsWith(rootDir + path.sep)) throw new Error(`Invalid asset path: ${assetPath}`)
+      return JSON.parse(await fs.promises.readFile(full, 'utf8')) as T
+    },
+    async loadAssetBytes(assetPath: string) {
+      const clean = assetPath.replace(/^\/+/, '')
+      const full = path.resolve(rootDir, clean)
+      if (!full.startsWith(rootDir + path.sep) || !fs.existsSync(full)) return null
+      const stat = await fs.promises.stat(full)
+      if (!stat.isFile() || stat.size > 256 * 1024) return null
+      const ext = path.extname(full).toLowerCase()
+      return {
+        bytes: new Uint8Array(await fs.promises.readFile(full)),
+        mimeType: MIME[ext] || 'application/octet-stream',
+      }
+    },
+  })
+
+  const handleLocalMcp = async (req: any, res: any) => {
+    try {
+      const method = req.method || 'POST'
+      const headers = new Headers()
+      for (const [key, value] of Object.entries(req.headers)) {
+        if (typeof value === 'string') headers.set(key, value)
+      }
+      const host = req.headers.host || 'localhost:5173'
+      const body = method === 'GET' || method === 'HEAD' || method === 'OPTIONS' || method === 'DELETE'
+        ? undefined
+        : (Readable.toWeb(req) as ReadableStream<Uint8Array>)
+      const request = new Request(`http://${host}${req.url || '/mcp'}`, {
+        method,
+        headers,
+        body,
+        ...(body ? { duplex: 'half' } : {}),
+      } as RequestInit)
+      const upstream = await handleMcpRequest({
+        request,
+        repo: localMcpRepo,
+        publicOrigin: process.env.MCP_PUBLIC_ORIGIN || `http://${host}`,
+      })
+      res.statusCode = upstream.status
+      upstream.headers.forEach((value, key) => res.setHeader(key, value))
+      res.end(Buffer.from(await upstream.arrayBuffer()))
+    } catch (err: any) {
+      res.statusCode = 500
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
+      res.end(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: err?.message || 'MCP error' } }))
+    }
+  }
 
   const handleProxy = async (req: any, res: any) => {
     try {
@@ -52,6 +106,10 @@ function localAssetsAndProxyPlugin(): Plugin {
 
   const serve = (req: any, res: any, next: any) => {
     const rawUrl = (req.url || '').split('?')[0]
+    if (rawUrl === '/mcp' || rawUrl === '/api/mcp') {
+      void handleLocalMcp(req, res)
+      return
+    }
     if (rawUrl === '/api/proxy') {
       void handleProxy(req, res)
       return
