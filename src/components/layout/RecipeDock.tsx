@@ -19,8 +19,13 @@ export function RecipeDock() {
   const workflowImages = apiConfig.activeProvider === 'comfyui' && recipe.workflowImagesIdentity === workflowIdentity(apiConfig.comfyuiParams.workflowJson) ? Object.values(recipe.workflowImages || {}) : []
   const count = (isCharacterMode ? [recipe.character, recipe.costume, recipe.pose] : [recipe.portrait, recipe.costume, recipe.pose]).filter(Boolean).length + extraCount + workflowImages.length
 
-  // 在合成台、设置页、指南页隐藏底部悬浮栏，避免与页面内组件重复
-  if (pathname.startsWith('/studio') || pathname.startsWith('/settings') || pathname.startsWith('/guide')) {
+  // 在合成台、设置页、MCP 接入页、指南页隐藏底部悬浮栏，避免与页面内组件重复
+  if (
+    pathname.startsWith('/studio') ||
+    pathname.startsWith('/settings') ||
+    pathname.startsWith('/mcp-guide') ||
+    pathname.startsWith('/guide')
+  ) {
     return null
   }
 

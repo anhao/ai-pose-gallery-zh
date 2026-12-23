@@ -5,6 +5,7 @@ import {
   KeyRoundIcon,
   LayoutDashboardIcon,
   PersonStandingIcon,
+  PlugIcon,
   ShirtIcon,
   SparklesIcon,
   UserRoundIcon,
@@ -45,6 +46,7 @@ export const navGroups: NavGroup[] = [
     label: '配置与说明',
     items: [
       { title: 'API 接口配置', to: '/settings', icon: KeyRoundIcon },
+      { title: 'MCP 接入', to: '/mcp-guide', icon: PlugIcon, isNew: true },
       { title: '使用说明与免责声明', to: '/guide', icon: BookOpenIcon },
     ],
   },

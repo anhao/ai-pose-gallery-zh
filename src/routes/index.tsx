@@ -6,6 +6,7 @@ import {
   FlameIcon,
   LayersIcon,
   PersonStandingIcon,
+  PlugIcon,
   PlusIcon,
   ShirtIcon,
   SparklesIcon,
@@ -51,7 +52,20 @@ function DashboardPage() {
 
   return (
     <>
-      <PageHeader title={t('AI 角色参考库')} />
+      <PageHeader
+        title={t('AI 角色参考库')}
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/mcp-guide">
+              <PlugIcon className="size-3.5" />
+              {t('MCP 接入')}
+              <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[9px] leading-none font-bold tracking-wide text-white uppercase">
+                NEW
+              </span>
+            </Link>
+          </Button>
+        }
+      />
 
       {/* 核心数据指标卡片 */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -88,13 +102,13 @@ function DashboardPage() {
           className="group flex flex-col justify-between rounded-[20px] bg-muted p-4 transition hover:bg-muted/70"
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-1.5 text-base font-semibold">
+            <h2 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold xl:text-base">
               {t('🪪 原创角色卡')}
-              <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[9px] leading-none font-bold tracking-wide text-white uppercase">
+              <span className="shrink-0 rounded-full bg-rose-500 px-1.5 py-0.5 text-[9px] leading-none font-bold tracking-wide text-white uppercase">
                 NEW
               </span>
             </h2>
-            <Badge variant="secondary">{characters.length}</Badge>
+            <Badge variant="secondary" className="shrink-0">{characters.length}</Badge>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-1.5">
             {entryCharacters.map((c) => (

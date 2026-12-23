@@ -1,6 +1,8 @@
+import { handleMcp } from './functions/api/mcp'
 import { handleProxy, type ProxyEnv } from './functions/api/proxy'
+import type { McpEnv } from './functions/mcp/types'
 
-export interface Env extends ProxyEnv {
+export interface Env extends ProxyEnv, McpEnv {
   ASSETS: {
     fetch: (request: Request) => Promise<Response>
   }
@@ -9,6 +11,11 @@ export interface Env extends ProxyEnv {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
+
+    // Handle Streamable HTTP MCP server at /mcp and /api/mcp
+    if (url.pathname === '/mcp' || url.pathname === '/api/mcp') {
+      return handleMcp({ request, env })
+    }
 
     // Handle /api/proxy CORS forwarding for DashScope (Qwen) & Volcengine Ark (Doubao)
     if (url.pathname === '/api/proxy') {
