@@ -1,6 +1,6 @@
 # AI 角色参考与合成工作台 · 中文版（4合1）
 
-> **原创角色卡（1,000 张：13 大分类，正/侧/背三视图 + 隐形人台服装拆解） + 姿势库（1,439 张素体白模 + 1,439 张深度图 Depth） + 服装库（3,224 套：ギア写实 1,407 + Shisei 中国历代 57 套/227 视角 + ギア动漫 1,320 + CharaDB 二次元 440） + 人像库（1,499 位） = 7,162 条参考数据 / 14,022 张本地高清图，另有 1,760 张来源站点参考图**，支持 **中文 / English / ไทย** 三语界面，内置 **零安装 Remote MCP 服务（`/mcp`）**、**双模式 AI 角色合成工作台** 与 **原生 ComfyUI 自定义节点插件（`custom_nodes`）**。
+> **原创角色卡（1,000 张：13 大分类，正/侧/背三视图 + 隐形人台服装拆解） + 姿势库（1,439 张素体白模 + 1,439 张深度图 Depth） + 服装库（3,224 套：ギア写实 1,407 + Shisei 中国历代 57 套/227 视角 + ギア动漫 1,320 + CharaDB 二次元 440） + 人像库（1,499 位） = 7,162 条参考数据 / 14,022 张本地高清图，另有 1,760 张来源站点参考图**，支持 **中文 / English / ไทย** 三语界面，内置 **零安装 Remote MCP 服务（`/mcp`）**、**角色卡创作台（`/character-studio`）**、**双模式 AI 角色合成工作台** 与 **原生 ComfyUI 自定义节点插件（`custom_nodes`）**。
 
 ![画廊总览预览](docs/preview.jpg)
 
@@ -76,6 +76,12 @@
 > 导入 API 后的动态高级参数、设定集参考上传与可选显示声明见 [ComfyUI 工作流高级参数](docs/comfyui-workflow-parameters.md)。
 
 > WebSocket 实时进度、HTTP 保底与刷新恢复见 [ComfyUI 任务连接与恢复](docs/comfyui-task-tracking.md)。
+
+### 2.5 角色卡创作台（`/character-studio`） `NEW`
+- **4 套专业角色设定卡版式**：套装参考卡（`3:2`，左三视图 + 右隐形人台服装拆解与 5 色色卡）、白底六格（`16:9` 零文字）、灰棚四格（`3:2` 零文字）、经典设定表（`4:3` 角色档案栏 + 身高比例三视图 + 细节面板）。
+- **纯文字原创 & 参考图转三视图双模式**：支持 0 张参考图纯文生图原创，也支持上传 / 拖拽 / `Ctrl+V` / 一键带入配方人像与服装（最多 4 张），将人物一键转为三视图设定卡。
+- **8 组风格预设 + 1,000 卡库随机灵感 + 实时中/英 Prompt**：复用 `/settings` 已配置的 GPT Image / Gemini / Qwen / Doubao 接口；不配 Key 也可直接复制结构化提示词使用。
+- **「我的角色卡」本地历史 + 一键送去合成台摆姿势**：生成结果自动存入浏览器 IndexedDB，点击即可载入 `/studio` 角色卡模式继续换姿势出图。
 
 ### 3. ComfyUI 原生自定义节点插件（`comfyui_plugin/`）
 将本仓库克隆到 `ComfyUI/custom_nodes/ai-pose-gallery-zh` 后，ComfyUI 画布右键菜单 **「AI角色三合一参考图集」** 下自动提供 4 个节点：
@@ -276,7 +282,7 @@ git clone --depth 1 https://github.com/anhao/ai-pose-gallery-zh.git
 │   └── web/                # ComfyUI 画布节点缩略图预览与 4,785 张可视化弹窗选图器 (extension.js / style.css)
 ├── src/
 │   ├── components/         # 通用组件、AppLayout 响应式导航、GalleryLightbox 灯箱、RecipeDock
-│   ├── routes/             # 页面路由：概览(index)、角色卡(characters)、姿势(poses)、服装(costumes)、人像(portraits)、合成台(studio)、配置(settings)、指南(guide)
+│   ├── routes/             # 页面路由：概览(index)、角色卡(characters)、姿势(poses)、服装(costumes)、人像(portraits)、合成台(studio)、角色卡创作台(character-studio)、MCP接入(mcp-guide)、配置(settings)、指南(guide)
 │   ├── i18n/               # 界面多语言（中文默认，附加 en / th；locales/ 为界面文案）
 │   ├── services/           # 5 大 AI 图像协议客户端 (aiGenerator.ts) 与 Canvas 拼图合成 (canvasComposer.ts)
 │   ├── store/              # 全局配方、生图状态与 IndexedDB 历史管理 (studioStore.tsx)

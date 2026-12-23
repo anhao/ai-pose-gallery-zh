@@ -1216,3 +1216,311 @@ export async function generateCharacterImage(params: {
 
   return { imageUrl, modelUsed: model, providerUsed: provider }
 }
+
+export type CharacterSheetProviderId = 'gpt' | 'gemini' | 'qwen' | 'doubao'
+
+export interface GenerateCharacterSheetParams {
+  provider: CharacterSheetProviderId
+  prompt: string
+  referenceUrls: string[]
+  aspectRatio: '3:2' | '16:9' | '4:3'
+  gptSize: '1536x1024' | '1536x864' | '1536x1152'
+  config: ApiConfig
+}
+
+/**
+ * 角色卡创作台生图入口：支持 0 张参考图（纯文生图）与 1~N 张参考图（参考图转三视图设定卡），
+ * 复用 /settings 中已配置的 GPT / Gemini / Qwen / Doubao 接口与代理设置。
+ */
+export async function generateCharacterSheetImage(
+  params: GenerateCharacterSheetParams
+): Promise<GenerationResult> {
+  const { provider, prompt, referenceUrls, aspectRatio, gptSize, config } = params
+  const pCfg = config.providers[provider]
+  const apiKey = pCfg.apiKey.trim()
+  if (!apiKey) {
+    throw new Error(`请先在 API 接口配置中填写 ${PROVIDER_META[provider].name} 的 API Key`)
+  }
+  const model = pCfg.model === 'custom' ? pCfg.customModel.trim() : pCfg.model
+  if (!model) {
+    throw new Error('请先在 API 接口配置中选择或填写有效的模型名称')
+  }
+  const baseUrl = (pCfg.baseUrl.trim() || PROVIDER_META[provider].defaultBaseUrl).replace(/\/+$/, '')
+
+  const hasRefs = referenceUrls.length > 0
+  const needBase64 =
+    hasRefs &&
+    (config.imagePassMode === 'base64' ||
+      (provider === 'gemini' && config.geminiParams.endpointMode === 'native') ||
+      (provider === 'gpt' && config.gptParams.endpointMode === 'images_edits'))
+
+  const imageRefs: string[] = hasRefs
+    ? needBase64
+      ? await Promise.all(referenceUrls.map(srcToPngDataUrl))
+      : referenceUrls.map(toPublicHttpsUrl)
+    : []
+
+  let res: Response
+  let json: any
+
+  if (provider === 'gpt') {
+    const g = config.gptParams
+    const v1 = baseUrl.endsWith('/v1') ? baseUrl : `${baseUrl}/v1`
+    const isLegacyGpt1 = /^gpt-image-1(?:\.5)?(?:$|-)/.test(model.toLowerCase())
+    const effectiveSize = isLegacyGpt1 ? '1536x1024' : gptSize
+
+    if (!hasRefs) {
+      // 0 张参考图：走标准 /v1/images/generations 纯文生图
+      const payload: Record<string, any> = {
+        model,
+        prompt,
+        size: effectiveSize,
+        n: 1,
+      }
+      if (g.quality !== 'auto') payload.quality = g.quality
+      if (g.background !== 'auto') payload.background = g.background
+      if (g.outputFormat && isLegacyGpt1) payload.output_format = g.outputFormat
+
+      res = await smartFetch(
+        `${v1}/images/generations`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify(payload),
+        },
+        config.useProxy
+      )
+      json = await res.json()
+    } else if (g.endpointMode === 'images_edits') {
+      const fd = new FormData()
+      fd.append('model', model)
+      fd.append('prompt', prompt)
+      imageRefs.forEach((du, i) => fd.append('image[]', dataUrlToBlob(du), `ref_${i + 1}.png`))
+      fd.append('size', effectiveSize)
+      if (g.quality !== 'auto') fd.append('quality', g.quality)
+      const inputFidelity = getGptInputFidelity(model, g.inputFidelity)
+      if (inputFidelity) fd.append('input_fidelity', inputFidelity)
+
+      res = await smartFetch(
+        `${v1}/images/edits`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${apiKey}` },
+          body: fd,
+        },
+        config.useProxy
+      )
+      json = await res.json()
+    } else if (g.endpointMode === 'responses') {
+      const inputContent = [
+        ...imageRefs.map((ref) => ({ type: 'input_image', image_url: ref })),
+        { type: 'input_text', text: prompt },
+      ]
+      res = await smartFetch(
+        `${v1}/responses`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            input: [{ role: 'user', content: inputContent }],
+            tools: [{ type: 'image_generation', size: effectiveSize }],
+          }),
+        },
+        config.useProxy
+      )
+      json = await res.json()
+    } else if (g.endpointMode === 'chat') {
+      const content = [
+        { type: 'text', text: prompt },
+        ...imageRefs.map((ref) => ({ type: 'image_url', image_url: { url: ref } })),
+      ]
+      res = await smartFetch(
+        `${v1}/chat/completions`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            messages: [{ role: 'user', content }],
+            modalities: ['text', 'image'],
+          }),
+        },
+        config.useProxy
+      )
+      json = await res.json()
+    } else {
+      const payload: Record<string, any> = {
+        model,
+        prompt,
+        images: imageRefs.map((ref) => ({ image_url: ref })),
+        size: effectiveSize,
+      }
+      if (g.quality !== 'auto') payload.quality = g.quality
+      const inputFidelity = getGptInputFidelity(model, g.inputFidelity)
+      if (inputFidelity) payload.input_fidelity = inputFidelity
+
+      res = await smartFetch(
+        `${v1}/images/edits`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify(payload),
+        },
+        config.useProxy
+      )
+      json = await res.json()
+    }
+  } else if (provider === 'gemini') {
+    const gm = config.geminiParams
+    if (gm.endpointMode === 'native') {
+      const root = baseUrl.replace(/\/v1(?:beta)?$/, '')
+      const url = `${root}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`
+      const parts = [
+        ...imageRefs.map((du) => ({
+          inlineData: { mimeType: 'image/png', data: du.split(',')[1] },
+        })),
+        { text: prompt },
+      ]
+      const imageConfig: Record<string, string> = { aspectRatio }
+      if (model.includes('gemini-3') && gm.imageSize) {
+        imageConfig.imageSize = gm.imageSize
+      }
+      res = await smartFetch(
+        url,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts }],
+            generationConfig: {
+              responseModalities: ['TEXT', 'IMAGE'],
+              imageConfig,
+            },
+          }),
+        },
+        config.useProxy
+      )
+      json = await res.json()
+    } else {
+      const v1 = baseUrl.endsWith('/v1') ? baseUrl : `${baseUrl}/v1`
+      const content = [
+        { type: 'text', text: `${prompt}\n(Output aspect ratio: ${aspectRatio}, resolution: ${gm.imageSize})` },
+        ...imageRefs.map((ref) => ({ type: 'image_url', image_url: { url: ref } })),
+      ]
+      res = await smartFetch(
+        `${v1}/chat/completions`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            messages: [{ role: 'user', content }],
+            modalities: ['text', 'image'],
+          }),
+        },
+        config.useProxy
+      )
+      json = await res.json()
+    }
+  } else if (provider === 'qwen') {
+    const qw = config.qwenParams
+    const endpoint = baseUrl.includes('/services/aigc/')
+      ? baseUrl
+      : `${baseUrl.replace(/\/api\/v1$/, '')}/api/v1/services/aigc/multimodal-generation/generation`
+    const content = [
+      ...imageRefs.map((ref) => ({ image: ref })),
+      { text: prompt },
+    ]
+    res = await smartFetch(
+      endpoint,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          input: { messages: [{ role: 'user', content }] },
+          parameters: {
+            size: '1664*928',
+            n: 1,
+            prompt_extend: qw.promptExtend,
+            watermark: qw.watermark,
+          },
+        }),
+      },
+      config.useProxy
+    )
+    json = await res.json()
+  } else {
+    const db = config.doubaoParams
+    let endpoint = baseUrl
+    if (!endpoint.endsWith('/images/generations')) {
+      endpoint = endpoint.endsWith('/api/v3') || endpoint.endsWith('/v1')
+        ? `${endpoint}/images/generations`
+        : `${endpoint}/api/v3/images/generations`
+    }
+    const payload: Record<string, any> = {
+      model,
+      prompt,
+      size: aspectRatio === '16:9' ? '2560x1440' : db.size,
+      watermark: db.watermark,
+      response_format: db.responseFormat,
+    }
+    if (imageRefs.length > 0) payload.image = imageRefs
+
+    res = await smartFetch(
+      endpoint,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify(payload),
+      },
+      config.useProxy
+    )
+    json = await res.json()
+  }
+
+  if (!res.ok) {
+    const errMsg =
+      json?.error?.message ||
+      json?.message ||
+      json?.code ||
+      `请求失败 (HTTP ${res.status})`
+    throw new Error(`[${PROVIDER_META[provider].shortName}] ${errMsg}`)
+  }
+
+  const imageUrl = extractUniversalImage(json)
+  if (!imageUrl) {
+    const fallbackText =
+      json?.choices?.[0]?.message?.content ||
+      json?.output?.choices?.[0]?.message?.content?.[0]?.text ||
+      JSON.stringify(json).slice(0, 260)
+    throw new Error(`接口已响应但未解析到图片输出：${fallbackText}`)
+  }
+
+  return { imageUrl, modelUsed: model, providerUsed: provider }
+}
