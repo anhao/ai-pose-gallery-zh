@@ -1,4 +1,5 @@
 import { generateWithPixAi, type PreparedPixAiGeneration } from './pixai'
+import { generateWithImagineArt, type PreparedImagineArtGeneration } from './imagineart'
 import type { ApiConfig, ImageProviderId, RecipeState } from '@/types/gallery'
 import { resolveGptSize } from '@/lib/gptImageSizes'
 import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
@@ -21,6 +22,7 @@ import type {
   ComfyTaskHandle,
   ComfyWorkflow,
   GenerationProgress,
+  ImagineArtTaskHandle,
   PixAiTaskHandle,
 } from './aiShared'
 export * from './aiShared'
@@ -869,8 +871,8 @@ export async function generateCharacterImage(params: {
   prompt: string
   config: ApiConfig
   onProgress?: (p: GenerationProgress) => void
-  onSubmitting?: (prepared?: PreparedComfyGeneration | PreparedPixAiGeneration) => Promise<void>
-  onSubmitted?: (task: ComfyTaskHandle | PixAiTaskHandle) => Promise<void>
+  onSubmitting?: (prepared?: PreparedComfyGeneration | PreparedPixAiGeneration | PreparedImagineArtGeneration) => Promise<void>
+  onSubmitted?: (task: ComfyTaskHandle | PixAiTaskHandle | ImagineArtTaskHandle) => Promise<void>
   signal?: AbortSignal
 }): Promise<{ imageUrl: string; modelUsed: string; providerUsed: ImageProviderId }> {
   const { recipe, prompt, config, onProgress } = params
@@ -883,6 +885,7 @@ export async function generateCharacterImage(params: {
   }
 
   if (provider === 'pixai') return generateWithPixAi(params)
+  if (provider === 'imagineart') return generateWithImagineArt(params)
 
   const active = effectiveRecipe(recipe)
   const rawSources = [

@@ -1,4 +1,4 @@
-import { PIXAI_MODEL, PixAiRejectedError, PixAiTerminalError } from '@/services/aiShared'
+import { PIXAI_MODEL, PixAiRejectedError, PixAiTerminalError, ImagineArtRejectedError, ImagineArtTerminalError } from '@/services/aiShared'
 import { DEFAULT_API_CONFIG, mergeStoredConfig, shouldEnableProxyByDefault } from './studioConfig'
 import { GenerationBatch, type BatchProgress, type BatchSize, type GenerationOutcome } from '@/lib/generationBatch'
 import { migrateActiveTask, taskHistoryId, type ActiveTask } from '@/lib/generationTask'
@@ -44,6 +44,7 @@ import type {
   PortraitItem,
   PoseItem,
   PixAiParams,
+  ImagineArtParams,
   ProviderEndpointConfig,
   QwenParams,
   RecipeState,
@@ -119,6 +120,7 @@ interface StudioContextValue {
   updateApiConfig: (patch: Partial<ApiConfig>) => void
   updateProviderConfig: (provider: ImageProviderId, patch: Partial<ProviderEndpointConfig>) => void
   updatePixAiParams: (patch: Partial<PixAiParams>) => void
+  updateImagineArtParams: (patch: Partial<ImagineArtParams>) => void
   updateGptParams: (patch: Partial<GptParams>) => void
   updateGeminiParams: (patch: Partial<GeminiParams>) => void
   updateQwenParams: (patch: Partial<QwenParams>) => void
@@ -488,6 +490,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     setApiConfig((prev) => ({ ...prev, pixaiParams: { ...prev.pixaiParams, ...patch } }))
   }
 
+  const updateImagineArtParams = (patch: Partial<ImagineArtParams>) => {
+    setApiConfig((prev) => ({ ...prev, imagineArtParams: { ...prev.imagineArtParams, ...patch } }))
+  }
+
   const updateGptParams = (patch: Partial<GptParams>) => {
     setApiConfig((prev) => ({ ...prev, gptParams: { ...prev.gptParams, ...patch } }))
   }
@@ -572,6 +578,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       if (record.task.provider === 'pixai') {
         const { resumePixAiTask } = await import('@/services/pixai')
         result = await resumePixAiTask({ task: record.task, apiKey: apiConfig.providers.pixai.apiKey, onProgress: setGenerationProgress, signal: controller.signal })
+      } else if (record.task.provider === 'imagineart') {
+        const { resumeImagineArtTask } = await import('@/services/imagineart')
+        result = await resumeImagineArtTask({ task: record.task, apiKey: apiConfig.providers.imagineart.apiKey, onProgress: setGenerationProgress, signal: controller.signal })
       } else {
         const { resumeComfyTask } = await import('@/services/aiGenerator')
         result = await resumeComfyTask({ task: record.task, apiKey: apiConfig.providers.comfyui.apiKey, timeoutSec: apiConfig.comfyuiParams.timeoutSec, onProgress: setGenerationProgress, signal: controller.signal })
@@ -579,7 +588,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       controller.signal.throwIfAborted()
       await completeGeneration(result, record, controller.signal)
     } catch (e) {
-      if (e instanceof PixAiRejectedError || e instanceof PixAiTerminalError || e instanceof ComfySubmissionRejectedError || (e instanceof ComfyTaskError && e.reason === 'failed')) { try { await saveActive(null) } catch { toast.error(t('任务记录清除失败')) } }
+      if (e instanceof PixAiRejectedError || e instanceof PixAiTerminalError || e instanceof ImagineArtRejectedError || e instanceof ImagineArtTerminalError || e instanceof ComfySubmissionRejectedError || (e instanceof ComfyTaskError && e.reason === 'failed')) { try { await saveActive(null) } catch { toast.error(t('任务记录清除失败')) } }
       if (!controller.signal.aborted) setGenerationError(e instanceof Error ? e.message : t('无法确认任务状态，记录已保留'))
     }
     finally { isGeneratingRef.current = false; setIsGenerating(false) }
@@ -617,13 +626,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     window.addEventListener('online', resume)
     document.addEventListener('visibilitychange', resume)
     return () => { window.removeEventListener('online', resume); document.removeEventListener('visibilitychange', resume) }
-  }, [idbHydrated, apiConfig.providers.comfyui.apiKey, apiConfig.providers.pixai.apiKey])
+  }, [idbHydrated, apiConfig.providers.comfyui.apiKey, apiConfig.providers.pixai.apiKey, apiConfig.providers.imagineart.apiKey])
   useEffect(() => () => trackingRef.current?.abort(), [])
   const generateOne = async (overridePrompt: string | undefined, batchSnapshot: Pick<ActiveTask, 'snapshot'>): Promise<GenerationOutcome | undefined> => {
     if (!idbHydrated || isGeneratingRef.current) return
     if (activeTaskRef.current) { toast.error(t('存在待确认任务，请先恢复或明确放弃记录')); return }
     const configSnapshot = apiConfig
-    const rawRecipeSnapshot = apiConfig.activeProvider === 'pixai' ? { ...recipe, workflowImages: {}, workflowImagesIdentity: undefined } : recipe
+    const rawRecipeSnapshot = ['pixai', 'imagineart'].includes(apiConfig.activeProvider) ? { ...recipe, workflowImages: {}, workflowImagesIdentity: undefined } : recipe
     const recipeSnapshot = effectiveRecipe(rawRecipeSnapshot)
     const finalPrompt = overridePrompt ?? customPrompt ?? buildRecipePrompt(recipeSnapshot, configSnapshot.stylePreset, configSnapshot.activeProvider === 'comfyui' && recipeSnapshot.workflowImagesIdentity === workflowIdentity(configSnapshot.comfyuiParams.workflowJson) ? Object.values(recipeSnapshot.workflowImages || {}) : [])
     let record: ActiveTask = {
@@ -645,13 +654,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       // Keep the submitted workflow or PixAI payload specific to this image.
       record.snapshot = { ...batchSnapshot.snapshot }
       controller.signal.throwIfAborted()
-      if (['comfyui', 'pixai'].includes(configSnapshot.activeProvider)) await idbWrite(TASK_KEY, null)
+      if (['comfyui', 'pixai', 'imagineart'].includes(configSnapshot.activeProvider)) await idbWrite(TASK_KEY, null)
       const { generateCharacterImage } = await import('@/services/aiGenerator')
       const result = await generateCharacterImage({ recipe: recipeSnapshot, prompt: finalPrompt, config: configSnapshot, onProgress: setGenerationProgress, signal: controller.signal,
         onSubmitting: async (prepared) => {
           controller.signal.throwIfAborted()
           if (record.snapshot && prepared) {
-            if ('provider' in prepared) record.snapshot.submittedPixAiPayload = prepared.payload
+            if ('provider' in prepared && prepared.provider === 'imagineart') record.snapshot.submittedImagineArtPayload = prepared.payload as unknown as Record<string, unknown>
+            else if ('provider' in prepared) record.snapshot.submittedPixAiPayload = prepared.payload
             else record.snapshot.submittedWorkflowJson = JSON.stringify(prepared.workflow)
           }
           await saveActive({ ...record, unknown: true })
@@ -670,7 +680,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       return 'saved'
     } catch (e) {
       if (controller.signal.aborted) return
-      if (e instanceof PixAiRejectedError || e instanceof PixAiTerminalError || e instanceof ComfySubmissionRejectedError || (e instanceof ComfyTaskError && e.reason === 'failed')) {
+      if (e instanceof PixAiRejectedError || e instanceof PixAiTerminalError || e instanceof ImagineArtRejectedError || e instanceof ImagineArtTerminalError || e instanceof ComfySubmissionRejectedError || (e instanceof ComfyTaskError && e.reason === 'failed')) {
         try { await saveActive(null) } catch { toast.error(t('任务失败记录未能清除，请放弃记录后重试')) }
       }
       const msg = e instanceof Error ? e.message : t('调用失败')
@@ -751,6 +761,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         updateApiConfig,
         updateProviderConfig,
         updatePixAiParams,
+        updateImagineArtParams,
         updateGptParams,
         updateGeminiParams,
         updateQwenParams,
