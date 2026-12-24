@@ -2,8 +2,9 @@ import {
   GalleryRepository,
   isNsfwCostume,
   isNsfwPose,
-  poseAssetPathForMode,
-  resolvePoseMode,
+  poseDepthImagePath,
+  poseDepthThumbPath,
+  poseGroupKey,
   resolvePublicUrl,
 } from './galleryStore.ts'
 import {
@@ -17,6 +18,7 @@ import {
 import type {
   CharacterCardRecord,
   CostumeRecord,
+  EnCharacterTranslation,
   GalleryItemType,
   PortraitRecord,
   PoseRecord,
@@ -47,7 +49,7 @@ const READ_ONLY_ANNOTATIONS = {
 } as const
 
 const SERVER_INSTRUCTIONS = [
-  'AI Pose & Character Gallery provides 7,823+ curated AI art reference assets: 1,000 original 3:2 character sheets, 2,100 original multi-angle pose views (6,300 images across 3D mannequin, 1:1 manga lineart, and Depth Anything V2 maps), 3,224 realistic & anime costumes, and 1,499 CC0 portrait hairstyles.',
+  'AI Pose & Character Gallery provides 7,162+ curated AI art reference assets: 1,000 original 3:2 character sheets, 1,439 multi-angle 3D poses (both mannequin and depth maps), 3,224 realistic & anime costumes, and 1,499 CC0 portrait hairstyles.',
   'Workflow tips:',
   '1) Call get_gallery_stats first if you need exact category, style, source, or hairstyle filter values.',
   '2) Use search_characters / search_poses / search_costumes / search_portraits (supports both Chinese and English queries). SFW safe mode is enabled by default.',
@@ -155,37 +157,31 @@ export const MCP_TOOLS: ToolDefinition[] = [
     name: 'search_poses',
     title: 'Search Multi-Angle Poses',
     description:
-      'Search 2,100 original multi-angle pose views (420 groups × 5 angles × 3 versions: 3D mannequin, 1:1 manga lineart, and Depth Anything V2 map). Every result includes model_3d_url, lineart_url, and depth_url.',
+      'Search 1,439 multi-angle 3D pose references (both 3D mannequin and Depth Map URLs). SFW safe mode is ON by default (hides 18+ sexy/couple systems unless include_nsfw=true).',
     inputSchema: {
       type: 'object',
       properties: {
         query: {
           type: 'string',
-          description: 'Keywords in Chinese or English (e.g. "坐姿", "sitting", "couple", "P001").',
+          description: 'Keywords in Chinese or English (e.g. "坐姿", "sitting", "standing back", "P001").',
         },
         system: {
           type: 'string',
-          description: 'Pose system (e.g. "全身单人・日常时尚", "全身单人・曲线魅力", "上半身单人", "全身单人・男模专属", "双人互动").',
+          description: 'Pose system (e.g. "全身单人・标准系", "上半身单人").',
         },
         category: {
           type: 'string',
-          description: 'Pose category (e.g. "站姿", "坐姿", "回眸", "拥抱依偎").',
+          description: 'Pose category (e.g. "站姿", "坐姿", "前倾", "回头").',
         },
         angle: {
           type: 'string',
-          enum: ['正面', '斜侧', '侧面', '俯视', '仰视', 'front', 'diagonal', 'side', 'high', 'low'],
+          enum: ['正面', '斜侧', '侧面', '俯视', '仰视', 'front', 'three-quarter', 'side', 'high', 'low'],
           description: 'Camera angle filter.',
-        },
-        mode: {
-          type: 'string',
-          enum: ['3d', 'lineart', 'depth'],
-          default: '3d',
-          description: 'Select which version is set as primary image_url: "3d" (3D articulated mannequin), "lineart" (1:1 manga lineart), or "depth" (Depth Anything V2). All three URLs are always included.',
         },
         use_depth: {
           type: 'boolean',
           default: false,
-          description: 'Backward-compatible alias for mode="depth".',
+          description: 'If true, set primary image_url to the Depth Map (ideal for ControlNet Depth). Both mannequin_url and depth_url are always included.',
         },
         include_nsfw: {
           type: 'boolean',
@@ -342,16 +338,10 @@ export const MCP_TOOLS: ToolDefinition[] = [
           type: 'string',
           description: 'Exact asset ID (e.g. "char_001", "full_single_P001_front", "SPR-0001", "f71f980dde3").',
         },
-        mode: {
-          type: 'string',
-          enum: ['3d', 'lineart', 'depth'],
-          default: '3d',
-          description: 'For poses: select primary version ("3d", "lineart", or "depth").',
-        },
         use_depth: {
           type: 'boolean',
           default: false,
-          description: 'Backward-compatible alias for mode="depth".',
+          description: 'For poses: preview and prioritize Depth Map instead of 3D mannequin.',
         },
         include_image: {
           type: 'boolean',
@@ -393,16 +383,10 @@ export const MCP_TOOLS: ToolDefinition[] = [
           type: 'string',
           description: 'Pose ID (e.g. "full_single_P001_front").',
         },
-        pose_mode: {
-          type: 'string',
-          enum: ['3d', 'lineart', 'depth'],
-          default: '3d',
-          description: 'Pose asset version: "3d" (3D mannequin), "lineart" (1:1 manga lineart), or "depth" (Depth Anything V2).',
-        },
         use_depth: {
           type: 'boolean',
           default: false,
-          description: 'Backward-compatible alias for pose_mode="depth".',
+          description: 'Use Depth Map URL instead of 3D mannequin URL for the pose reference.',
         },
         style_preset: {
           type: 'string',
@@ -692,15 +676,14 @@ async function executeTool(
   }
 
   if (name === 'search_poses') {
-    const poseMode = resolvePoseMode(asString(args.mode), asBoolean(args.use_depth))
+    const useDepth = Boolean(asBoolean(args.use_depth))
     const res = await repo.searchPoses(
       {
         query: asString(args.query),
         system: asString(args.system),
         category: asString(args.category),
         angle: asString(args.angle),
-        mode: poseMode,
-        use_depth: poseMode === 'depth',
+        use_depth: useDepth,
         include_nsfw: asBoolean(args.include_nsfw),
         random: asBoolean(args.random),
         limit: asNumber(args.limit),
@@ -727,7 +710,7 @@ async function executeTool(
     if (asBoolean(args.include_preview)) {
       await appendPreviewBlocks(
         repo,
-        res.raw.map((x) => poseAssetPathForMode(x, poseMode, true)),
+        res.raw.map((x) => (useDepth ? poseDepthThumbPath(x.缩略图) : x.缩略图)),
         blocks,
       )
     }
@@ -822,8 +805,8 @@ async function executeTool(
         content: [{ type: 'text', text: 'Invalid arguments: "type" (character|pose|costume|portrait) and "id" are required.' }],
       }
     }
-    const poseMode = resolvePoseMode(asString(args.mode), asBoolean(args.use_depth))
-    const detail = await repo.getItemDetail(type, id, origin, poseMode)
+    const useDepth = Boolean(asBoolean(args.use_depth))
+    const detail = await repo.getItemDetail(type, id, origin, useDepth)
     if (!detail) {
       return {
         isError: true,
@@ -843,7 +826,7 @@ async function executeTool(
     const portraitId = asString(args.portrait_id)
     const costumeId = asString(args.costume_id)
     const poseId = asString(args.pose_id)
-    const poseMode = resolvePoseMode(asString(args.pose_mode), asBoolean(args.use_depth))
+    const useDepth = Boolean(asBoolean(args.use_depth))
     const includeNsfw = Boolean(asBoolean(args.include_nsfw))
     const random = Boolean(asBoolean(args.random))
     const requestedMode = asString(args.mode) === 'character' ? 'character' : asString(args.mode) === 'mix' ? 'mix' : undefined
@@ -915,6 +898,21 @@ async function executeTool(
       }
     }
 
+    const [enChars, enPoses, enCostumes, enTerms]: [
+      Record<string, EnCharacterTranslation>,
+      Record<string, string>,
+      Record<string, string>,
+      Record<string, string>,
+    ] =
+      lang === 'en'
+        ? await Promise.all([
+            repo.getEnCharacters(),
+            repo.getEnPoses(),
+            repo.getEnCostumes(),
+            repo.getEnTerms(),
+          ])
+        : [{}, {}, {}, {}]
+
     const referenceImages: Array<{
       index: number
       role: 'character_sheet' | 'portrait' | 'costume' | 'pose'
@@ -926,11 +924,15 @@ async function executeTool(
     const localThumbs: string[] = []
 
     if (character) {
+      const enChar = lang === 'en' ? enChars[character.id] : undefined
       referenceImages.push({
         index: referenceImages.length + 1,
         role: 'character_sheet',
         id: character.id,
-        label: `${character.姓名} · ${character.标题}`,
+        label:
+          lang === 'en'
+            ? `${enChar?.name || character.姓名} · ${enChar?.title || character.标题}`
+            : `${character.姓名} · ${character.标题}`,
         image_url: resolvePublicUrl(origin, character.原图),
         thumbnail_url: resolvePublicUrl(origin, character.缩略图),
       })
@@ -941,7 +943,7 @@ async function executeTool(
         index: referenceImages.length + 1,
         role: 'portrait',
         id: portrait.id,
-        label: portrait.标题,
+        label: lang === 'en' ? enTerms[portrait.标题] || enTerms[portrait.发型名称] || portrait.标题 : portrait.标题,
         image_url: resolvePublicUrl(origin, portrait.原图),
         thumbnail_url: resolvePublicUrl(origin, portrait.缩略图),
       })
@@ -952,25 +954,24 @@ async function executeTool(
         index: referenceImages.length + 1,
         role: 'costume',
         id: costume.id,
-        label: costume.服装名称,
+        label: lang === 'en' ? enCostumes[costume.id] || costume.关键词 || costume.服装名称 : costume.服装名称,
         image_url: resolvePublicUrl(origin, costume.预览图 || costume.原图),
         thumbnail_url: resolvePublicUrl(origin, costume.缩略图),
       })
       localThumbs.push(costume.缩略图)
     }
     if (pose) {
-      const modeTag = poseMode === 'depth' ? ' · Depth' : poseMode === 'lineart' ? ' · Lineart' : ''
-      const poseFull = poseAssetPathForMode(pose, poseMode, false)
-      const poseThumb = poseAssetPathForMode(pose, poseMode, true)
+      const poseLabelName = lang === 'en' ? enPoses[poseGroupKey(pose)] || pose.姿势名称 : pose.姿势名称
+      const poseLabelAngle = lang === 'en' ? enTerms[pose.角度] || pose.角度 : pose.角度
       referenceImages.push({
         index: referenceImages.length + 1,
         role: 'pose',
         id: pose.id,
-        label: `${pose.姿势名称} (${pose.角度}${modeTag})`,
-        image_url: resolvePublicUrl(origin, poseFull),
-        thumbnail_url: resolvePublicUrl(origin, poseThumb),
+        label: `${poseLabelName} (${poseLabelAngle}${useDepth ? ' · Depth' : ''})`,
+        image_url: resolvePublicUrl(origin, useDepth ? poseDepthImagePath(pose.原图) : pose.原图),
+        thumbnail_url: resolvePublicUrl(origin, useDepth ? poseDepthThumbPath(pose.缩略图) : pose.缩略图),
       })
-      localThumbs.push(poseThumb)
+      localThumbs.push(useDepth ? poseDepthThumbPath(pose.缩略图) : pose.缩略图)
     }
 
     const prompt = buildMcpRecipePrompt({
@@ -980,6 +981,15 @@ async function executeTool(
       pose,
       stylePreset,
       lang,
+      enLabels:
+        lang === 'en'
+          ? {
+              characters: enChars,
+              poses: enPoses,
+              costumes: enCostumes,
+              terms: enTerms,
+            }
+          : undefined,
     })
 
     const payload = {
@@ -998,30 +1008,53 @@ async function executeTool(
   }
 
   if (name === 'build_character_sheet_prompt') {
+    const lang: 'zh' | 'en' = asString(args.lang) === 'en' ? 'en' : 'zh'
     const baseId = asString(args.base_character_id)
     let seeded: Partial<SheetPromptInput> = {}
     if (baseId) {
-      const list = await repo.getCharacters()
+      const [list, enChars, enTerms]: [
+        CharacterCardRecord[],
+        Record<string, EnCharacterTranslation>,
+        Record<string, string>,
+      ] = await Promise.all([
+        repo.getCharacters(),
+        lang === 'en' ? repo.getEnCharacters() : Promise.resolve({} as Record<string, EnCharacterTranslation>),
+        lang === 'en' ? repo.getEnTerms() : Promise.resolve({} as Record<string, string>),
+      ])
       const found = list.find((c) => c.id === baseId)
       if (!found) {
         return { isError: true, content: [{ type: 'text', text: `Base character card not found: ${baseId}` }] }
       }
-      seeded = {
-        style: found.画风 === '二次元' ? '二次元' : '写实',
-        name: found.姓名,
-        gender: found.性别 === '男' ? '男' : '女',
-        age: found.年龄,
-        height: found.身高,
-        appearance: `${found.发型}；自然妆容，保留真实细腻纹理。`,
-        outfit: `${found.标题}：${found.穿搭摘要}`,
-        palette: found.色卡,
+      if (lang === 'en') {
+        const en = enChars[found.id]
+        seeded = {
+          style: found.画风 === '二次元' ? 'anime' : 'realistic',
+          name: en?.name || found.姓名,
+          gender: found.性别 === '男' ? 'male' : 'female',
+          age: found.年龄,
+          height: found.身高,
+          appearance: `${en?.hair || found.发型}; natural makeup with authentic fine skin texture.`,
+          outfit: `${en?.title || found.标题}: ${en?.summary || found.穿搭摘要}`,
+          palette: found.色卡.map((c) => enTerms[c] || c),
+        }
+      } else {
+        seeded = {
+          style: found.画风 === '二次元' ? '二次元' : '写实',
+          name: found.姓名,
+          gender: found.性别 === '男' ? '男' : '女',
+          age: found.年龄,
+          height: found.身高,
+          appearance: `${found.发型}；自然妆容，保留真实细腻纹理。`,
+          outfit: `${found.标题}：${found.穿搭摘要}`,
+          palette: found.色卡,
+        }
       }
     }
 
     const result = buildMcpCharacterSheetPrompt({
       ...seeded,
       template: asString(args.template) as SheetTemplateId | undefined,
-      lang: (asString(args.lang) as 'zh' | 'en' | undefined) || 'zh',
+      lang,
       style: (asString(args.style) as SheetPromptInput['style']) ?? seeded.style,
       name: asString(args.name) ?? seeded.name,
       gender: (asString(args.gender) as SheetPromptInput['gender']) ?? seeded.gender,

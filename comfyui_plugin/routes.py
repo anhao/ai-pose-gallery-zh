@@ -23,6 +23,19 @@ LIBRARY_FILES = {
 }
 
 _CACHE: dict[str, list[dict]] = {}
+_EN_I18N_CACHE: dict[str, dict[str, str]] = {}
+
+
+def load_en_i18n(name: str) -> dict[str, str]:
+    if name not in _EN_I18N_CACHE:
+        fp = DATA_DIR / "i18n" / "en" / f"{name}.json"
+        if fp.is_file():
+            with open(fp, encoding="utf-8") as f:
+                data = json.load(f)
+                _EN_I18N_CACHE[name] = data if isinstance(data, dict) else {}
+        else:
+            _EN_I18N_CACHE[name] = {}
+    return _EN_I18N_CACHE[name]
 
 
 def load_library(lib: str) -> list[dict]:
@@ -44,12 +57,14 @@ def load_library(lib: str) -> list[dict]:
 def find_item(lib: str, item_id: str) -> dict:
     items = load_library(lib)
     clean_id = (item_id or "").strip()
+    if not clean_id:
+        raise ValueError(f"素材 ID 不能为空 ({lib})")
     for it in items:
         if it.get("id") == clean_id:
             return it
     if clean_id.startswith(("charadb-", "gia-anime-", "shisei-")):
-        raise ValueError("未知外部来源服装 ID")
-    return items[0]
+        raise ValueError(f"未知外部来源服装 ID: {clean_id}")
+    raise ValueError(f"未找到 {lib} 素材 ID: {clean_id}")
 
 
 def select_costume_view(item: dict, view: str = "front") -> dict:
@@ -147,38 +162,20 @@ def register_routes() -> None:
         item_id = request.query.get("id", "")
         kind = request.query.get("kind", "thumb")
         depth = request.query.get("depth", "") in ("1", "true")
-        mode = request.query.get("mode", "")
-        if not mode and depth:
-            mode = "depth"
         try:
-            item = None
             if not rel and lib and item_id:
                 item = find_item(lib, item_id)
                 if lib == "costume":
                     item = select_costume_view(item, request.query.get("view", "front"))
                 rel = item.get("缩略图" if kind == "thumb" else "原图", "")
-            if mode == "lineart":
-                if item and item.get("线稿图"):
-                    rel = item["线稿图"]
-                else:
-                    clean_rel = (rel or "").lstrip("/")
-                    if clean_rel.startswith("thumbs/"):
-                        stem = clean_rel[len("thumbs/") :].rsplit(".", 1)[0]
-                        rel = f"img/lineart/{stem}.webp"
-                    elif clean_rel.startswith("img/") and not clean_rel.startswith("img/lineart/"):
-                        stem = clean_rel[len("img/") :].rsplit(".", 1)[0]
-                        rel = f"img/lineart/{stem}.webp"
-            elif mode == "depth":
-                if item and item.get("深度图"):
-                    rel = item["深度图"]
-                else:
-                    clean_rel = (rel or "").lstrip("/")
-                    if clean_rel.startswith("thumbs/"):
-                        stem = clean_rel[len("thumbs/") :].rsplit(".", 1)[0]
-                        rel = f"img/depth/{stem}.webp"
-                    elif clean_rel.startswith("img/") and not clean_rel.startswith("img/depth/"):
-                        stem = clean_rel[len("img/") :].rsplit(".", 1)[0]
-                        rel = f"img/depth/{stem}.webp"
+            if depth:
+                clean_rel = (rel or "").lstrip("/")
+                if clean_rel.startswith("thumbs/") and not clean_rel.startswith("thumbs/depth/"):
+                    stem = clean_rel[len("thumbs/") :].rsplit(".", 1)[0]
+                    rel = f"thumbs/depth/{stem}.webp"
+                elif clean_rel.startswith("img/") and not clean_rel.startswith("img/depth/"):
+                    stem = clean_rel[len("img/") :].rsplit(".", 1)[0]
+                    rel = f"img/depth/{stem}.webp"
             if rel.startswith("https://"):
                 # Browser reads only catalogue URLs; no arbitrary remote proxy.
                 allowed = {r[k] for r in load_library("costume") if r.get("source") in ("charadb", "gia-anime") for k in ("缩略图", "原图")}

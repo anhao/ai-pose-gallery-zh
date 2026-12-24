@@ -70,14 +70,38 @@ async function loadJson<T = Dict>(url: string): Promise<T> {
   }
 }
 
+const I18N_DATA_VERSION = '20261224-legacy'
+
+let enCharacterPromptDataPromise: Promise<{
+  characters: Record<string, CharacterLabels>
+  terms: Dict
+}> | null = null
+
+/** 按需加载英文角色卡与词条数据（供角色卡创作台 EN Prompt 使用，与界面语言解耦）。 */
+export function loadEnCharacterPromptData(): Promise<{
+  characters: Record<string, CharacterLabels>
+  terms: Dict
+}> {
+  if (state.lang === 'en' && Object.keys(state.data.characters).length > 0) {
+    return Promise.resolve({ characters: state.data.characters, terms: state.data.terms })
+  }
+  if (!enCharacterPromptDataPromise) {
+    enCharacterPromptDataPromise = Promise.all([
+      loadJson<Record<string, CharacterLabels>>(`/data/i18n/en/characters.json?v=${I18N_DATA_VERSION}`),
+      loadJson<Dict>(`/data/i18n/en/terms.json?v=${I18N_DATA_VERSION}`),
+    ]).then(([characters, terms]) => ({ characters, terms }))
+  }
+  return enCharacterPromptDataPromise
+}
+
 async function loadResources(lang: Lang): Promise<Pick<State, 'ui' | 'data'>> {
   if (lang === 'zh') return { ui: {}, data: EMPTY }
   const [ui, poses, costumes, characters, terms] = await Promise.all([
     (lang === 'en' ? import('./locales/en') : import('./locales/th')).then((m) => m.default as Dict),
-    loadJson(`/data/i18n/${lang}/poses.json`),
-    loadJson(`/data/i18n/${lang}/costumes.json`),
-    loadJson<Record<string, CharacterLabels>>(`/data/i18n/${lang}/characters.json`),
-    loadJson(`/data/i18n/${lang}/terms.json`),
+    loadJson(`/data/i18n/${lang}/poses.json?v=${I18N_DATA_VERSION}`),
+    loadJson(`/data/i18n/${lang}/costumes.json?v=${I18N_DATA_VERSION}`),
+    loadJson<Record<string, CharacterLabels>>(`/data/i18n/${lang}/characters.json?v=${I18N_DATA_VERSION}`),
+    loadJson(`/data/i18n/${lang}/terms.json?v=${I18N_DATA_VERSION}`),
   ])
   return { ui, data: { poses, costumes, characters, terms } }
 }

@@ -3,9 +3,13 @@
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
-from .routes import find_item, open_reference_image, select_costume_view
+from .routes import find_item, load_en_i18n, open_reference_image, select_costume_view
+
+_POSE_ANGLE_SUFFIX_RE = re.compile(r"_(front|diag|side|high|low|top|back)$", re.IGNORECASE)
+_CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 
 if TYPE_CHECKING:
     from PIL import Image
@@ -76,13 +80,28 @@ def _load_pil_image(
     return img
 
 
+def _pose_group_key(item: dict) -> str:
+    return _POSE_ANGLE_SUFFIX_RE.sub("", str(item.get("id", "")))
+
+
 def _build_pose_prompts(item: dict) -> tuple[str, str]:
     title = item.get("姿势名称") or item.get("标题") or "标准姿势"
     system = item.get("体系", "")
     cat = item.get("分类", "")
     angle = item.get("角度", "正面")
     zh = f"{angle}视角，动作：{title}（{system}·{cat}）"
-    en = f"{angle} view, pose: {title} ({cat})"
+
+    en_poses = load_en_i18n("poses")
+    en_terms = load_en_i18n("terms")
+    en_title = en_poses.get(_pose_group_key(item), "") or en_terms.get(title, "") or title
+    en_cat = en_terms.get(cat, "") or cat
+    en_angle = en_terms.get(angle, "") or angle
+    angle_phrase = (
+        en_angle
+        if ("view" in en_angle.lower() or "angle" in en_angle.lower())
+        else f"{en_angle} view"
+    )
+    en = f"{angle_phrase}, pose: {en_title} ({en_cat})"
     return zh, en
 
 
@@ -90,7 +109,11 @@ def _build_costume_prompts(item: dict) -> tuple[str, str]:
     title = item.get("服装名称") or item.get("标题") or ""
     cat = item.get("分类", "")
     tags = "、".join(item.get("标签", [])[:8])
-    desc_en = item.get("关键词", "") or title
+    raw_kw = (item.get("关键词") or "").strip()
+    if raw_kw and not _CJK_RE.search(raw_kw):
+        desc_en = raw_kw
+    else:
+        desc_en = load_en_i18n("costumes").get(str(item.get("id", "")), "") or title
     zh = f"身穿{cat}：{title}" + (f"（细节：{tags}）" if tags else "")
     return zh, desc_en
 
@@ -101,32 +124,24 @@ def _build_portrait_prompts(item: dict) -> tuple[str, str]:
     hair_len = item.get("发长", "")
     hair_style = item.get("发型名称") or item.get("发型") or ""
     zh = f"人物面部与发型：{hair_len}、{hair_style}（{section}，{title}）"
-    en = f"character hairstyle and face reference: {hair_len}, {hair_style}"
+
+    en_terms = load_en_i18n("terms")
+    en_hair_len = en_terms.get(hair_len, "") or hair_len
+    en_hair_style = en_terms.get(hair_style, "") or hair_style
+    en = f"character hairstyle and face reference: {en_hair_len}, {en_hair_style}"
     return zh, en
 
 
-def _pose_image_rel_path(item: dict, use_depth: bool = False, pose_mode: str = "3D人偶") -> str:
-    if use_depth or pose_mode == "深度图":
-        if item.get("深度图"):
-            return str(item["深度图"]).lstrip("/")
-        raw = str(item.get("原图", "")).lstrip("/")
-        if raw.startswith("img/") and not raw.startswith("img/depth/"):
-            stem = raw[len("img/") :].rsplit(".", 1)[0]
-            return f"img/depth/{stem}.webp"
-        return raw
-    if pose_mode == "1:1线稿":
-        if item.get("线稿图"):
-            return str(item["线稿图"]).lstrip("/")
-        raw = str(item.get("原图", "")).lstrip("/")
-        if raw.startswith("img/") and not raw.startswith("img/lineart/"):
-            stem = raw[len("img/") :].rsplit(".", 1)[0]
-            return f"img/lineart/{stem}.webp"
-        return raw
-    return str(item.get("原图", "")).lstrip("/")
+def _pose_image_rel_path(item: dict, use_depth: bool = False) -> str:
+    raw = str(item.get("原图", "")).lstrip("/")
+    if use_depth and raw.startswith("img/") and not raw.startswith("img/depth/"):
+        stem = raw[len("img/") :].rsplit(".", 1)[0]
+        return f"img/depth/{stem}.webp"
+    return raw
 
 
 class PoseGalleryNode:
-    """从 2,100 视角（6,300 张）自研原创姿势库中选择 3D人偶 / 1:1线稿 / 深度图并输出 IMAGE 与提示词。"""
+    """从 1,439 张 3D 素体姿势库中选择姿势参考图并输出 IMAGE 与提示词。"""
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -143,7 +158,6 @@ class PoseGalleryNode:
             },
             "optional": {
                 "use_depth": ("BOOLEAN", {"default": False}),
-                "pose_mode": (["3D人偶", "1:1线稿", "深度图"], {"default": "3D人偶"}),
             },
         }
 
@@ -160,11 +174,10 @@ class PoseGalleryNode:
         height: int = 1280,
         flip_horizontal: bool = False,
         use_depth: bool = False,
-        pose_mode: str = "3D人偶",
     ):
         item = find_item("pose", image_id)
         pil_img = _load_pil_image(
-            _pose_image_rel_path(item, use_depth=use_depth, pose_mode=pose_mode),
+            _pose_image_rel_path(item, use_depth=use_depth),
             resize_mode=resize_mode,
             width=width,
             height=height,
@@ -291,7 +304,6 @@ class CharacterRecipeNode:
             },
             "optional": {
                 "use_depth": ("BOOLEAN", {"default": False}),
-                "pose_mode": (["3D人偶", "1:1线稿", "深度图"], {"default": "3D人偶"}),
                 "costume_view": (["front", "diag", "side", "back"], {"default": "front"}),
             },
         }
@@ -320,7 +332,6 @@ class CharacterRecipeNode:
         height: int = 1280,
         flip_pose_horizontal: bool = False,
         use_depth: bool = False,
-        pose_mode: str = "3D人偶",
         costume_view: str = "front",
     ):
         portrait_item = find_item("portrait", portrait_id)
@@ -334,7 +345,7 @@ class CharacterRecipeNode:
             costume_item["原图"], resize_mode=resize_mode, width=width, height=height
         )
         pose_pil = _load_pil_image(
-            _pose_image_rel_path(pose_item, use_depth=use_depth, pose_mode=pose_mode),
+            _pose_image_rel_path(pose_item, use_depth=use_depth),
             resize_mode=resize_mode,
             width=width,
             height=height,

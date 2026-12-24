@@ -5,14 +5,42 @@ import type {
   EnCharacterTranslation,
   GalleryItemType,
   PortraitRecord,
-  PoseAssetMode,
   PoseRecord,
 } from './types.ts'
 
-export const NSFW_POSE_SYSTEMS = new Set<string>([])
+export const NSFW_POSE_SYSTEMS = new Set(['全身单人・性感系', '双人缠绵'])
 export const NSFW_COSTUME_CATEGORIES = new Set(['内衣・睡衣', '性感穿搭'])
 
 export const POSE_ANGLES = ['正面', '斜侧', '侧面', '俯视', '仰视'] as const
+
+const POSE_ANGLE_ALIASES: Record<string, string> = {
+  正面: '正面',
+  front: '正面',
+  'front view': '正面',
+  斜侧: '斜侧',
+  'three-quarter': '斜侧',
+  'three quarter': '斜侧',
+  '3/4': '斜侧',
+  '3/4 view': '斜侧',
+  diag: '斜侧',
+  diagonal: '斜侧',
+  侧面: '侧面',
+  side: '侧面',
+  'side view': '侧面',
+  俯视: '俯视',
+  high: '俯视',
+  'high angle': '俯视',
+  top: '俯视',
+  仰视: '仰视',
+  low: '仰视',
+  'low angle': '仰视',
+}
+
+export function normalizePoseAngleFilter(raw?: string): string | undefined {
+  const cleaned = raw?.trim().toLowerCase()
+  if (!cleaned) return undefined
+  return POSE_ANGLE_ALIASES[cleaned] || cleaned
+}
 
 export function isNsfwPose(item: PoseRecord): boolean {
   return NSFW_POSE_SYSTEMS.has(item.体系)
@@ -34,22 +62,7 @@ export function isLocalAssetPath(rawPath: string): boolean {
   return Boolean(rawPath) && !/^https?:\/\//i.test(rawPath) && !rawPath.startsWith('data:')
 }
 
-export function poseLineartImagePath(pose: PoseRecord): string {
-  if (pose.线稿图) return pose.线稿图.replace(/^\/+/, '')
-  const clean = (pose.原图 || '').replace(/^\/+/, '')
-  if (clean.startsWith('img/lineart/')) return clean
-  if (clean.startsWith('img/')) {
-    return `img/lineart/${clean.slice('img/'.length).replace(/\.(png|jpe?g)$/i, '.webp')}`
-  }
-  return clean
-}
-
-export function poseDepthImagePath(rawOrPose: string | PoseRecord): string {
-  if (typeof rawOrPose !== 'string') {
-    if (rawOrPose.深度图) return rawOrPose.深度图.replace(/^\/+/, '')
-    return poseDepthImagePath(rawOrPose.原图)
-  }
-  const rawPath = rawOrPose
+export function poseDepthImagePath(rawPath: string): string {
   if (!rawPath || /^https?:\/\//i.test(rawPath)) return rawPath
   const clean = rawPath.replace(/^\/+/, '')
   if (clean.startsWith('img/depth/')) return clean
@@ -59,33 +72,14 @@ export function poseDepthImagePath(rawOrPose: string | PoseRecord): string {
   return clean
 }
 
-export function poseDepthThumbPath(rawOrPose: string | PoseRecord): string {
-  if (typeof rawOrPose !== 'string') {
-    return poseDepthImagePath(rawOrPose)
-  }
-  const rawPath = rawOrPose
+export function poseDepthThumbPath(rawPath: string): string {
   if (!rawPath || /^https?:\/\//i.test(rawPath)) return rawPath
   const clean = rawPath.replace(/^\/+/, '')
-  if (clean.startsWith('img/depth/')) return clean
+  if (clean.startsWith('thumbs/depth/')) return clean
   if (clean.startsWith('thumbs/')) {
-    return `img/depth/${clean.slice('thumbs/'.length).replace(/\.(jpe?g|png)$/i, '.webp')}`
-  }
-  if (clean.startsWith('img/')) {
-    return `img/depth/${clean.slice('img/'.length).replace(/\.(png|jpe?g)$/i, '.webp')}`
+    return `thumbs/depth/${clean.slice('thumbs/'.length).replace(/\.(jpe?g|png)$/i, '.webp')}`
   }
   return clean
-}
-
-export function resolvePoseMode(mode?: string, useDepth?: boolean): PoseAssetMode {
-  if (mode === 'lineart' || mode === 'depth' || mode === '3d') return mode
-  if (mode === 'mannequin') return '3d'
-  return useDepth ? 'depth' : '3d'
-}
-
-export function poseAssetPathForMode(pose: PoseRecord, mode: PoseAssetMode, thumb = false): string {
-  if (mode === 'lineart') return poseLineartImagePath(pose)
-  if (mode === 'depth') return poseDepthImagePath(pose)
-  return thumb ? pose.缩略图 : pose.原图
 }
 
 export function poseGroupKey(pose: PoseRecord): string {
@@ -211,12 +205,10 @@ export interface SerializedPose {
   angle: string
   angle_en?: string
   is_nsfw: boolean
-  mode: PoseAssetMode
+  mode: 'mannequin' | 'depth'
   image_url: string
   thumbnail_url: string
-  model_3d_url: string
   mannequin_url: string
-  lineart_url: string
   depth_url: string
   depth_thumbnail_url: string
   page_url: string
@@ -398,19 +390,15 @@ export class GalleryRepository {
   serializePose(
     item: PoseRecord,
     origin: string,
-    modeOrDepth: PoseAssetMode | boolean,
+    useDepth: boolean,
     enPoses: Record<string, string>,
     enTerms: Record<string, string>,
   ): SerializedPose {
-    const mode: PoseAssetMode =
-      typeof modeOrDepth === 'boolean' ? (modeOrDepth ? 'depth' : '3d') : modeOrDepth
-    const model3dUrl = resolvePublicUrl(origin, item.原图)
-    const model3dThumb = resolvePublicUrl(origin, item.缩略图)
-    const lineartUrl = resolvePublicUrl(origin, poseLineartImagePath(item))
-    const depthUrl = resolvePublicUrl(origin, poseDepthImagePath(item))
+    const mannequinUrl = resolvePublicUrl(origin, item.原图)
+    const mannequinThumb = resolvePublicUrl(origin, item.缩略图)
+    const depthUrl = resolvePublicUrl(origin, poseDepthImagePath(item.原图))
+    const depthThumb = resolvePublicUrl(origin, poseDepthThumbPath(item.缩略图))
     const nameEn = enPoses[poseGroupKey(item)]
-    const activeUrl = mode === 'lineart' ? lineartUrl : mode === 'depth' ? depthUrl : model3dUrl
-    const activeThumb = mode === 'lineart' ? lineartUrl : mode === 'depth' ? depthUrl : model3dThumb
     return {
       type: 'pose',
       id: item.id,
@@ -424,16 +412,14 @@ export class GalleryRepository {
       angle: item.角度,
       ...(enTerms[item.角度] ? { angle_en: enTerms[item.角度] } : {}),
       is_nsfw: isNsfwPose(item),
-      mode,
-      image_url: activeUrl,
-      thumbnail_url: activeThumb,
-      model_3d_url: model3dUrl,
-      mannequin_url: model3dUrl,
-      lineart_url: lineartUrl,
+      mode: useDepth ? 'depth' : 'mannequin',
+      image_url: useDepth ? depthUrl : mannequinUrl,
+      thumbnail_url: useDepth ? depthThumb : mannequinThumb,
+      mannequin_url: mannequinUrl,
       depth_url: depthUrl,
-      depth_thumbnail_url: depthUrl,
+      depth_thumbnail_url: depthThumb,
       page_url: `${origin.replace(/\/+$/, '')}/poses`,
-      license: 'Original AI Pose Gallery 3D / Lineart / Depth pose reference (free for personal learning & AI creative reference)',
+      license: 'Original creator ギア (@giaaibusi); free for personal learning & AI reference, no resale/redistribution',
     }
   }
 
@@ -623,7 +609,6 @@ export class GalleryRepository {
       system?: string
       category?: string
       angle?: string
-      mode?: PoseAssetMode
       use_depth?: boolean
       include_nsfw?: boolean
       random?: boolean
@@ -642,7 +627,7 @@ export class GalleryRepository {
     const sysFilter = args.system?.trim().toLowerCase()
     const catFilter = args.category?.trim().toLowerCase()
     const angleFilter = args.angle?.trim().toLowerCase()
-    const mode = resolvePoseMode(args.mode, args.use_depth)
+    const useDepth = Boolean(args.use_depth)
 
     const matched = poses.filter((item) => {
       if (!includeNsfw && isNsfwPose(item)) return false
@@ -655,8 +640,15 @@ export class GalleryRepository {
         if (!item.分类.toLowerCase().includes(catFilter) && !enCat.includes(catFilter)) return false
       }
       if (angleFilter) {
+        const canonical = normalizePoseAngleFilter(angleFilter)
         const enAng = (enTerms[item.角度] || '').toLowerCase()
-        if (item.角度.toLowerCase() !== angleFilter && !enAng.includes(angleFilter)) return false
+        if (
+          item.角度.toLowerCase() !== canonical &&
+          item.角度.toLowerCase() !== angleFilter &&
+          !enAng.includes(angleFilter)
+        ) {
+          return false
+        }
       }
       if (tokens.length) {
         const haystack = [
@@ -680,7 +672,7 @@ export class GalleryRepository {
       returned: slice.length,
       offset: args.random ? 0 : offset,
       sfw_filtered: !includeNsfw,
-      items: slice.map((item) => this.serializePose(item, origin, mode, enPoses, enTerms)),
+      items: slice.map((item) => this.serializePose(item, origin, useDepth, enPoses, enTerms)),
       raw: slice,
     }
   }
@@ -811,15 +803,8 @@ export class GalleryRepository {
     }
   }
 
-  async getItemDetail(
-    type: GalleryItemType,
-    id: string,
-    origin: string,
-    modeOrDepth: PoseAssetMode | boolean = '3d',
-  ) {
+  async getItemDetail(type: GalleryItemType, id: string, origin: string, useDepth = false) {
     const targetId = id.trim()
-    const poseMode: PoseAssetMode =
-      typeof modeOrDepth === 'boolean' ? (modeOrDepth ? 'depth' : '3d') : modeOrDepth
     if (type === 'character') {
       const [list, enChars, enTerms] = await Promise.all([
         this.getCharacters(),
@@ -846,15 +831,13 @@ export class GalleryRepository {
         .map((x) => ({
           id: x.id,
           angle: x.角度,
-          model_3d_url: resolvePublicUrl(origin, x.原图),
           mannequin_url: resolvePublicUrl(origin, x.原图),
-          lineart_url: resolvePublicUrl(origin, poseLineartImagePath(x)),
-          depth_url: resolvePublicUrl(origin, poseDepthImagePath(x)),
+          depth_url: resolvePublicUrl(origin, poseDepthImagePath(x.原图)),
         }))
-      const thumbPath = poseAssetPathForMode(found, poseMode, true)
+      const thumbPath = useDepth ? poseDepthThumbPath(found.缩略图) : found.缩略图
       return {
         item: {
-          ...this.serializePose(found, origin, poseMode, enPoses, enTerms),
+          ...this.serializePose(found, origin, useDepth, enPoses, enTerms),
           all_angles: siblings,
         },
         localThumbPath: thumbPath,

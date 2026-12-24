@@ -27,7 +27,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { characterName, costumeName, portraitTitle, t } from '@/i18n'
+import { characterName, costumeName, getLang, loadEnCharacterPromptData, portraitTitle, t } from '@/i18n'
 import {
   BODY_TYPE_OPTIONS,
   buildCharacterSheetPrompt,
@@ -37,8 +37,9 @@ import {
   type CharacterSheetPromptLang,
   type CharacterSheetStyle,
   type CharacterSheetTemplateId,
-  DEFAULT_CHARACTER_DRAFT,
   draftFromCharacterCard,
+  getDefaultDraft,
+  getPresetDraft,
   getTemplateMeta,
 } from '@/lib/characterSheetPrompt'
 import { idbRead, idbWrite } from '@/lib/idbStorage'
@@ -150,7 +151,7 @@ function CharacterStudioPage() {
     : 'gpt'
 
   const [provider, setProvider] = useState<CharacterSheetProviderId>(defaultProvider)
-  const [draft, setDraft] = useState<CharacterSheetDraft>(DEFAULT_CHARACTER_DRAFT)
+  const [draft, setDraft] = useState<CharacterSheetDraft>(() => getDefaultDraft(getLang() === 'en' ? 'en' : 'zh'))
   const [customPrompt, setCustomPrompt] = useState<string | null>(null)
   const [refs, setRefs] = useState<RefImageItem[]>([])
   const [isDragging, setIsDragging] = useState(false)
@@ -160,6 +161,9 @@ function CharacterStudioPage() {
   const [savedSheets, setSavedSheets] = useState<SavedCharacterSheet[]>([])
   const [zoomUrl, setZoomUrl] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const seededCardRef = useRef<CharacterCardItem | null>(null)
+  const seededPresetIdRef = useRef<string | null>(null)
+  const isDefaultDraftRef = useRef(true)
 
   useEffect(() => {
     let active = true
@@ -192,7 +196,44 @@ function CharacterStudioPage() {
   const hasApiKey = Boolean(providerCfg.apiKey.trim())
 
   const updateDraft = <K extends keyof CharacterSheetDraft>(key: K, value: CharacterSheetDraft[K]) => {
+    if (key !== 'template' && key !== 'promptLang' && key !== 'notes') {
+      seededCardRef.current = null
+      seededPresetIdRef.current = null
+      isDefaultDraftRef.current = false
+    }
     setDraft((prev) => ({ ...prev, [key]: value }))
+    setCustomPrompt(null)
+  }
+
+  const handlePromptLangChange = async (nextLang: CharacterSheetPromptLang) => {
+    if (nextLang === draft.promptLang) return
+    if (seededCardRef.current) {
+      const card = seededCardRef.current
+      const enData = nextLang === 'en' ? await loadEnCharacterPromptData() : null
+      setDraft((cur) =>
+        draftFromCharacterCard(
+          card,
+          { ...cur, promptLang: nextLang },
+          enData ? { character: enData.characters[card.id], terms: enData.terms } : undefined,
+        ),
+      )
+      setCustomPrompt(null)
+      return
+    }
+    if (seededPresetIdRef.current) {
+      const preset = CHARACTER_SHEET_PRESETS.find((p) => p.id === seededPresetIdRef.current)
+      if (preset) {
+        setDraft((cur) => ({ ...cur, ...getPresetDraft(preset, nextLang), promptLang: nextLang }))
+        setCustomPrompt(null)
+        return
+      }
+    }
+    if (isDefaultDraftRef.current) {
+      setDraft((cur) => ({ ...getDefaultDraft(nextLang), template: cur.template, notes: cur.notes }))
+      setCustomPrompt(null)
+      return
+    }
+    setDraft((prev) => ({ ...prev, promptLang: nextLang }))
     setCustomPrompt(null)
   }
 
@@ -262,16 +303,32 @@ function CharacterStudioPage() {
 
   const handleRandomInspiration = async () => {
     try {
-      const list = await qc.ensureQueryData(charactersQuery)
+      const isEnPrompt = draft.promptLang === 'en'
+      const [list, enData] = await Promise.all([
+        qc.ensureQueryData(charactersQuery),
+        isEnPrompt ? loadEnCharacterPromptData() : Promise.resolve(null),
+      ])
       const picked = list[Math.floor(Math.random() * list.length)]
       if (picked) {
-        setDraft((cur) => draftFromCharacterCard(picked, cur))
+        seededCardRef.current = picked
+        seededPresetIdRef.current = null
+        isDefaultDraftRef.current = false
+        setDraft((cur) =>
+          draftFromCharacterCard(
+            picked,
+            cur,
+            enData ? { character: enData.characters[picked.id], terms: enData.terms } : undefined,
+          ),
+        )
         setCustomPrompt(null)
         toast.success(t('已填入随机角色灵感：{name}', { name: characterName(picked) }))
       }
     } catch {
       const fallback = CHARACTER_SHEET_PRESETS[Math.floor(Math.random() * CHARACTER_SHEET_PRESETS.length)]
-      setDraft((cur) => ({ ...cur, ...fallback.draft }))
+      seededCardRef.current = null
+      seededPresetIdRef.current = fallback.id
+      isDefaultDraftRef.current = false
+      setDraft((cur) => ({ ...cur, ...getPresetDraft(fallback, cur.promptLang) }))
       setCustomPrompt(null)
     }
   }
@@ -538,7 +595,10 @@ function CharacterStudioPage() {
                   size="sm"
                   className="h-8 text-xs"
                   onClick={() => {
-                    setDraft(DEFAULT_CHARACTER_DRAFT)
+                    seededCardRef.current = null
+                    seededPresetIdRef.current = null
+                    isDefaultDraftRef.current = true
+                    setDraft((cur) => ({ ...getDefaultDraft(cur.promptLang), template: cur.template }))
                     setCustomPrompt(null)
                   }}
                 >
@@ -555,7 +615,10 @@ function CharacterStudioPage() {
                   key={preset.id}
                   type="button"
                   onClick={() => {
-                    setDraft((cur) => ({ ...cur, ...preset.draft }))
+                    seededCardRef.current = null
+                    seededPresetIdRef.current = preset.id
+                    isDefaultDraftRef.current = false
+                    setDraft((cur) => ({ ...cur, ...getPresetDraft(preset, cur.promptLang) }))
                     setCustomPrompt(null)
                     toast.success(t('已套用「{name}」设定模板', { name: t(preset.label) }))
                   }}
@@ -719,7 +782,7 @@ function CharacterStudioPage() {
                     <button
                       key={l}
                       type="button"
-                      onClick={() => updateDraft('promptLang', l)}
+                      onClick={() => void handlePromptLangChange(l)}
                       className={`rounded-md px-2 py-0.5 font-medium transition ${
                         draft.promptLang === l
                           ? 'bg-primary text-primary-foreground'
@@ -879,6 +942,9 @@ function CharacterStudioPage() {
                   variant="outline"
                   className="h-10"
                   onClick={() => {
+                    seededCardRef.current = null
+                    seededPresetIdRef.current = null
+                    isDefaultDraftRef.current = false
                     setDraft(currentSheet.draft)
                     setCustomPrompt(null)
                     toast.success(t('已将该角色卡设定填回左侧表单'))
