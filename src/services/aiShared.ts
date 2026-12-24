@@ -227,7 +227,7 @@ export const PHOTO_STYLES = new Set(['realistic', 'fashion', 'film'])
 
 export function effectiveRecipe(recipe: RecipeState): RecipeState {
   if (recipe.mode === 'character') {
-    return { ...recipe, portrait: null, character: recipe.character ?? null }
+    return { ...recipe, portrait: null, costume: null, character: recipe.character ?? null }
   }
   return { ...recipe, character: null }
 }

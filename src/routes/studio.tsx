@@ -54,6 +54,7 @@ import {
   checkComfyWorkflow,
   COMFYUI_WORKFLOW_TEMPLATES,
   detectComfyUi,
+  effectiveRecipe,
   fileToDataUrl,
   fetchComfyObjectInfo,
   parseComfyWorkflowNodes,
@@ -301,12 +302,12 @@ function StudioPage() {
   const isCharacterMode = recipe.mode === 'character'
   const missingReferences = activeProvider === 'comfyui' ? [
     { label: isCharacterMode ? '角色卡' : '人像', node: apiConfig.comfyuiParams.portraitNodeId, image: isCharacterMode ? recipe.character : recipe.portrait },
-    { label: '服装', node: apiConfig.comfyuiParams.costumeNodeId, image: recipe.costume },
+    { label: '服装', node: apiConfig.comfyuiParams.costumeNodeId, image: isCharacterMode ? null : recipe.costume },
     { label: '姿势', node: apiConfig.comfyuiParams.poseNodeId, image: recipe.pose },
-  ].filter((slot) => slot.node && slot.node !== 'none' && parsedComfyNodes.imageNodes.some((node) => node.id === slot.node && node.emptyValue === undefined) && !slot.image).map((slot) => slot.label) : activeProvider === 'pixai' ? [['人像', recipe.portrait], ['服装', recipe.costume], ['姿势', recipe.pose]].filter(([, image]) => !image).map(([label]) => String(label)) : []
+  ].filter((slot) => slot.node && slot.node !== 'none' && parsedComfyNodes.imageNodes.some((node) => node.id === slot.node && node.emptyValue === undefined) && !slot.image).map((slot) => slot.label) : activeProvider === 'pixai' ? (isCharacterMode ? [['角色卡', recipe.character], ['姿势', recipe.pose]] : [['人像', recipe.portrait], ['服装', recipe.costume], ['姿势', recipe.pose]]).filter(([, image]) => !image).map(([label]) => String(label)) : []
 
   const extraImages = recipe.extraImages || []
-  const hasStitchRefs = Boolean((isCharacterMode ? recipe.character : recipe.portrait) || recipe.costume || recipe.pose || extraImages.length > 0)
+  const hasStitchRefs = Boolean((isCharacterMode ? recipe.character : (recipe.portrait || recipe.costume)) || recipe.pose || extraImages.length > 0)
   const hasAnyRef = hasStitchRefs || activeWorkflowImages.length > 0
 
   const processFiles = async (files: File[]) => {
@@ -446,8 +447,9 @@ function StudioPage() {
   const handleGenerate = () => {
     if (activeProvider === 'comfyui') {
       const cp = apiConfig.comfyuiParams
-      const workflowImages = recipe.workflowImagesIdentity === workflowIdentity(cp.workflowJson) ? recipe.workflowImages || {} : {}
-      const selected = [recipe.portrait ? cp.portraitNodeId : '', recipe.costume ? cp.costumeNodeId : '', recipe.pose ? cp.poseNodeId : '', ...Object.keys(workflowImages)].filter((id) => id && id !== 'none')
+      const active = effectiveRecipe(recipe)
+      const workflowImages = active.workflowImagesIdentity === workflowIdentity(cp.workflowJson) ? active.workflowImages || {} : {}
+      const selected = [(active.character || active.portrait) ? cp.portraitNodeId : '', active.costume ? cp.costumeNodeId : '', active.pose ? cp.poseNodeId : '', ...Object.keys(workflowImages)].filter((id) => id && id !== 'none')
       const combinationError = validateReferenceCombinations(cp.workflowJson, selected)
       if (combinationError) { toast.error(combinationError); setShowAdvanced(true); return }
     }
@@ -567,20 +569,6 @@ function StudioPage() {
                   </span>
                 </button>
               </div>
-              {isCharacterMode && recipe.costume && (
-                <div className="flex items-center gap-1.5 rounded-lg bg-background px-2.5 py-1 text-[11px] text-muted-foreground ring-1 ring-border/60">
-                  <ShirtIcon className="size-3 text-primary" />
-                  <span className="max-w-[140px] truncate">{t('叠加换装：{name}', { name: costumeName(recipe.costume) })}</span>
-                  <button
-                    type="button"
-                    aria-label={t('取消叠加换装')}
-                    onClick={() => setCostume(null)}
-                    className="rounded-full p-0.5 hover:bg-muted hover:text-foreground"
-                  >
-                    <XIcon className="size-3" />
-                  </button>
-                </div>
-              )}
             </div>
 
             {showReferenceErrors && missingReferences.length > 0 && (
@@ -683,14 +671,6 @@ function StudioPage() {
                       {randomizingSlot === 'character' ? <LoaderCircleIcon className="size-3.5 animate-spin motion-reduce:animate-none" /> : <DicesIcon className="size-3.5" />}
                       {t('随机换一张')}
                     </Button>
-                    {!recipe.costume && (
-                      <Button type="button" variant="ghost" size="sm" className="ml-auto min-h-9 text-xs text-muted-foreground" asChild>
-                        <Link to="/costumes">
-                          <ShirtIcon className="size-3.5" />
-                          {t('+ 可选换装')}
-                        </Link>
-                      </Button>
-                    )}
                   </div>
                 </div>
               ) : (
@@ -936,7 +916,7 @@ function StudioPage() {
                 </div>
               )}
 
-              {activeProvider === 'pixai' && <p className="text-xs text-muted-foreground">{t('PixAI 需要人像、服装、姿势各一张，按此顺序上传，不发送拼图。')}{extraImages.length > 0 ? t('请先移除上方附加图后生成。') : t('附加图已禁用，请使用各槽位的上传按钮。')}</p>}
+              {activeProvider === 'pixai' && <p className="text-xs text-muted-foreground">{isCharacterMode ? t('PixAI 角色卡模式需要角色卡与姿势各一张，按此顺序上传，不发送拼图。') : t('PixAI 需要人像、服装、姿势各一张，按此顺序上传，不发送拼图。')}{extraImages.length > 0 ? t('请先移除上方附加图后生成。') : t('附加图已禁用，请使用各槽位的上传按钮。')}</p>}
               {/* 显式虚线上传/拖拽/粘贴提示区 */}
               {activeProvider !== 'pixai' && <>
               <div

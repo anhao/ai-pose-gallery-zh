@@ -14,10 +14,10 @@ export function comparisonReferences(result: GenerationHistoryItem): ComparisonR
   const add = (id: string, label: string, url?: string) => { if (url) refs.push({ id, label, url: referenceImageUrl(url) }) }
   if (recipe.mode === 'character') {
     if (recipe.character) add('character', `${t('角色卡')} · ${characterName(recipe.character)}`, recipe.character.原图 || recipe.character.缩略图)
-  } else if (recipe.portrait) {
-    add('portrait', `${t('人像')} · ${portraitTitle(recipe.portrait)}`, recipe.portrait.原图 || recipe.portrait.缩略图)
+  } else {
+    if (recipe.portrait) add('portrait', `${t('人像')} · ${portraitTitle(recipe.portrait)}`, recipe.portrait.原图 || recipe.portrait.缩略图)
+    if (recipe.costume) add('costume', `${t('服装')} · ${costumeName(recipe.costume)}`, recipe.costume.原图 || recipe.costume.预览图 || recipe.costume.缩略图)
   }
-  if (recipe.costume) add('costume', `${t('服装')} · ${costumeName(recipe.costume)}`, recipe.costume.原图 || recipe.costume.预览图 || recipe.costume.缩略图)
   if (recipe.pose) add('pose', `${t('姿势')} · ${poseName(recipe.pose)}${recipe.pose.useDepth ? t('（深度图）') : ''}`, poseImagePath(recipe.pose))
   recipe.extraImages?.forEach((image, i) => add(`extra:${i}`, `${t('附加参考')} · ${image.name}`, image.url))
   const cp = snapshot.settings?.comfyuiParams

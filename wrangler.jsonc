@@ -4,7 +4,8 @@
   "main": "worker.ts",
   "compatibility_date": "2025-10-01",
   "observability": {
-    "enabled": true
+    "enabled": true,
+    "head_sampling_rate": 0.1
   },
   "previews": {},
   // 可选环境变量：通过 `cf workers secrets update PROXY_ALLOWED_ORIGINS --worker ai-pose-gallery-zh --text "https://..." --type secret_text`
@@ -12,7 +13,7 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/mcp", "/img/*", "/thumbs/*", "/data/*"]
+    "not_found_handling": "none",
+    "run_worker_first": ["/api/*", "/mcp"]
   }
 }

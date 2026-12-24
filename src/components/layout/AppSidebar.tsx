@@ -21,7 +21,9 @@ export function AppSidebar() {
   const pathname = useLocation({ select: (l) => l.pathname })
   const active = activeNavTo(pathname)
   const { recipe } = useStudio()
-  const count = (recipe.mode === 'character' ? [recipe.character, recipe.costume, recipe.pose] : [recipe.portrait, recipe.costume, recipe.pose]).filter(Boolean).length
+  const isCharacterMode = recipe.mode === 'character'
+  const max = isCharacterMode ? 2 : 3
+  const count = (isCharacterMode ? [recipe.character, recipe.pose] : [recipe.portrait, recipe.costume, recipe.pose]).filter(Boolean).length
 
   return (
     <Sidebar collapsible="icon">
@@ -82,7 +84,7 @@ export function AppSidebar() {
                   <SparklesIcon className="size-4" />
                 </div>
                 <div className="grid flex-1 text-left text-xs leading-tight">
-                  <span className="truncate font-semibold">{t('角色配方槽 ({count}/3)', { count })}</span>
+                  <span className="truncate font-semibold">{t('角色配方槽 ({count}/{max})', { count, max })}</span>
                   <span className="truncate text-[11px] text-muted-foreground">
                     {count === 0 ? t('未选择 · 点击去捏人') : t('点击进入 AI 合成台')}
                   </span>
