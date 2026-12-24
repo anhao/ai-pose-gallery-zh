@@ -70,14 +70,16 @@ async function loadJson<T = Dict>(url: string): Promise<T> {
   }
 }
 
+const I18N_DATA_VERSION = '20261224-pose-v2'
+
 async function loadResources(lang: Lang): Promise<Pick<State, 'ui' | 'data'>> {
   if (lang === 'zh') return { ui: {}, data: EMPTY }
   const [ui, poses, costumes, characters, terms] = await Promise.all([
     (lang === 'en' ? import('./locales/en') : import('./locales/th')).then((m) => m.default as Dict),
-    loadJson(`/data/i18n/${lang}/poses.json`),
-    loadJson(`/data/i18n/${lang}/costumes.json`),
-    loadJson<Record<string, CharacterLabels>>(`/data/i18n/${lang}/characters.json`),
-    loadJson(`/data/i18n/${lang}/terms.json`),
+    loadJson(`/data/i18n/${lang}/poses.json?v=${I18N_DATA_VERSION}`),
+    loadJson(`/data/i18n/${lang}/costumes.json?v=${I18N_DATA_VERSION}`),
+    loadJson<Record<string, CharacterLabels>>(`/data/i18n/${lang}/characters.json?v=${I18N_DATA_VERSION}`),
+    loadJson(`/data/i18n/${lang}/terms.json?v=${I18N_DATA_VERSION}`),
   ])
   return { ui, data: { poses, costumes, characters, terms } }
 }

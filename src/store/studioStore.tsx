@@ -56,6 +56,15 @@ const HISTORY_KEY = 'pose_atlas_history_v3'
 const TASK_KEY = 'pose_atlas_active_task_v1'
 const SAFE_MODE_KEY = 'pose_atlas_safe_mode_v1'
 
+function sanitizePersistedPose(pose: PoseItem | null | undefined): PoseItem | null {
+  if (!pose) return null
+  if (pose.source === 'upload') return pose
+  const thumb = (pose.缩略图 || '').replace(/^\/+/, '')
+  // 旧版第三方姿势缩略图路径为 thumbs/full_*.jpg 等，升级为自研 thumbs/pose/*.webp 后自动清理旧缓存项
+  if (!thumb.startsWith('thumbs/pose/')) return null
+  return pose
+}
+
 interface StudioContextValue {
   comfyConnection: ComfyConnectionState
   checkComfyConnection: (manual?: boolean) => Promise<void>
@@ -137,7 +146,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         character: parsed.character ?? null,
         portrait: parsed.portrait ?? null,
         costume: parsed.costume ?? null,
-        pose: parsed.pose ?? null,
+        pose: sanitizePersistedPose(parsed.pose),
         extraImages: Array.isArray(parsed.extraImages) ? parsed.extraImages : [],
       }
     } catch {
@@ -217,15 +226,16 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     ]).then(([savedRecipe, savedHistory, savedTask]) => {
       if (!active) return
       if (savedRecipe) {
-        if (savedRecipe.pose) {
-          setPoseRenderModeState(getPoseMode(savedRecipe.pose))
+        const cleanPose = sanitizePersistedPose(savedRecipe.pose)
+        if (cleanPose) {
+          setPoseRenderModeState(getPoseMode(cleanPose))
         }
         setRecipe({
           mode: savedRecipe.mode === 'character' ? 'character' : 'mix',
           character: savedRecipe.character ?? null,
           portrait: savedRecipe.portrait ?? null,
           costume: savedRecipe.costume ?? null,
-          pose: savedRecipe.pose ?? null,
+          pose: cleanPose,
           workflowImages: savedRecipe.workflowImages ?? {},
           workflowImagesIdentity: savedRecipe.workflowImagesIdentity,
           extraImages: Array.isArray(savedRecipe.extraImages) ? savedRecipe.extraImages : [],
