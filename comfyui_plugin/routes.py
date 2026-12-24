@@ -23,6 +23,19 @@ LIBRARY_FILES = {
 }
 
 _CACHE: dict[str, list[dict]] = {}
+_EN_I18N_CACHE: dict[str, dict[str, str]] = {}
+
+
+def load_en_i18n(name: str) -> dict[str, str]:
+    if name not in _EN_I18N_CACHE:
+        fp = DATA_DIR / "i18n" / "en" / f"{name}.json"
+        if fp.is_file():
+            with open(fp, encoding="utf-8") as f:
+                data = json.load(f)
+                _EN_I18N_CACHE[name] = data if isinstance(data, dict) else {}
+        else:
+            _EN_I18N_CACHE[name] = {}
+    return _EN_I18N_CACHE[name]
 
 
 def load_library(lib: str) -> list[dict]:
@@ -44,12 +57,14 @@ def load_library(lib: str) -> list[dict]:
 def find_item(lib: str, item_id: str) -> dict:
     items = load_library(lib)
     clean_id = (item_id or "").strip()
+    if not clean_id:
+        raise ValueError(f"素材 ID 不能为空 ({lib})")
     for it in items:
         if it.get("id") == clean_id:
             return it
     if clean_id.startswith(("charadb-", "gia-anime-", "shisei-")):
-        raise ValueError("未知外部来源服装 ID")
-    return items[0]
+        raise ValueError(f"未知外部来源服装 ID: {clean_id}")
+    raise ValueError(f"未找到 {lib} 素材 ID: {clean_id}")
 
 
 def select_costume_view(item: dict, view: str = "front") -> dict:

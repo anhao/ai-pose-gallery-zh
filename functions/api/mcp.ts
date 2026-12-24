@@ -9,14 +9,36 @@ const ALLOWED_LOCAL_PREFIXES = ['data/', 'thumbs/', 'img/']
 
 const repoByAssets = new WeakMap<object, GalleryRepository>()
 
-function inferMimeType(path: string): string {
-  const lower = path.toLowerCase()
-  if (lower.endsWith('.webp')) return 'image/webp'
-  if (lower.endsWith('.png')) return 'image/png'
-  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg'
-  if (lower.endsWith('.gif')) return 'image/gif'
-  if (lower.endsWith('.avif')) return 'image/avif'
-  return 'application/octet-stream'
+function detectImageMime(buf: Uint8Array): string | null {
+  if (buf.byteLength < 12) return null
+  // WebP: RIFF....WEBP
+  if (
+    buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 &&
+    buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50
+  ) {
+    return 'image/webp'
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 &&
+    buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a
+  ) {
+    return 'image/png'
+  }
+  // JPEG: FF D8 FF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return 'image/jpeg'
+  }
+  // GIF: GIF87a / GIF89a
+  if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) {
+    return 'image/gif'
+  }
+  // AVIF: ....ftypavif / ftypavis
+  if (buf[4] === 0x66 && buf[5] === 0x74 && buf[6] === 0x79 && buf[7] === 0x70) {
+    const brand = String.fromCharCode(buf[8], buf[9], buf[10], buf[11])
+    if (brand === 'avif' || brand === 'avis') return 'image/avif'
+  }
+  return null
 }
 
 function isSafeAssetPath(clean: string): boolean {
@@ -33,8 +55,9 @@ function createAssetsLoader(assets: NonNullable<McpEnv['ASSETS']>, baseOrigin: s
         throw new Error(`Disallowed asset path: ${assetPath}`)
       }
       const res = await assets.fetch(new Request(`${cleanOrigin}/${clean}`))
-      if (!res.ok) {
-        throw new Error(`Failed to load ${clean}: HTTP ${res.status}`)
+      const ct = res.headers.get('content-type')?.toLowerCase() || ''
+      if (!res.ok || ct.includes('text/html')) {
+        throw new Error(`Failed to load ${clean}: HTTP ${res.ok ? 404 : res.status}`)
       }
       return (await res.json()) as T
     },
@@ -43,11 +66,14 @@ function createAssetsLoader(assets: NonNullable<McpEnv['ASSETS']>, baseOrigin: s
       if (!isSafeAssetPath(clean)) return null
       const res = await assets.fetch(new Request(`${cleanOrigin}/${clean}`))
       if (!res.ok) return null
+      const headerMime = res.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() || ''
+      if (headerMime && !headerMime.startsWith('image/')) return null
       const buf = new Uint8Array(await res.arrayBuffer())
-      // Guard against accidental huge image payloads in MCP responses
-      if (buf.byteLength > 256 * 1024) return null
-      const mimeType = res.headers.get('content-type')?.split(';')[0]?.trim() || inferMimeType(clean)
-      return { bytes: buf, mimeType }
+      // Guard against accidental huge image payloads or SPA HTML fallback in MCP responses
+      if (buf.byteLength === 0 || buf.byteLength > 256 * 1024) return null
+      const detectedMime = detectImageMime(buf)
+      if (!detectedMime) return null
+      return { bytes: buf, mimeType: detectedMime }
     },
   }
 }

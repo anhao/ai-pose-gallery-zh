@@ -256,11 +256,15 @@ git clone --depth 1 https://github.com/anhao/ai-pose-gallery-zh.git
 ### 模式 B：从 Web 合成台直连本地 ComfyUI API
 
 如果您使用线上网页端（或本地 `pnpm dev`）选图，希望直接调用本机 ComfyUI 生图：
-1. 启动本地 ComfyUI 时开启跨域参数：
-   ```bash
-   python main.py --enable-cors-header "*"
-   ```
-2. 打开本工作台 **「接口配置」** 页面 → 切换到 **「本地 ComfyUI」** → 点击「检测连接」（默认 `http://127.0.0.1:8188`）；
+1. 启动本地 ComfyUI：
+   - **ComfyUI Desktop**：默认监听 `http://127.0.0.1:8000`；若从线上网页端直连，请在设置中开启跨域（CORS）。
+   - **便携版 / 源码版**：默认监听 `http://127.0.0.1:8188`，启动时加上跨域参数：
+     ```bash
+     python main.py --enable-cors-header "*"
+     ```
+2. 打开本工作台 **「接口配置」** 页面 → 切换到 **「本地 ComfyUI」** → 点击「检测连接」：
+   - 线上网页端默认指向 `http://127.0.0.1:8000`（ComfyUI Desktop 默认端口）；本地 `pnpm dev` 默认走同源代理 `/comfy`（转发至 `COMFYUI_URL`，默认 `http://127.0.0.1:8000`，免配 CORS）。
+   - 若使用 `8188` 端口的便携版/源码版，直接在「接口配置」切换到 `http://127.0.0.1:8188`，或在本地开发时以 `COMFYUI_URL=http://127.0.0.1:8188 pnpm dev` 启动即可；点击「检测连接」也会自动依次探测当前地址、`8000` 与 `8188`。
 3. 可直接导入您在 ComfyUI 中通过 `工作流 -> 导出 (API)` 保存的 `.json` 文件（支持 `{{prompt}}`、`{{seed}}`、`{{width}}`、`{{height}}`、`{{composite_image}}`、`{{portrait_image}}`、`{{costume_image}}`、`{{pose_image}}` 占位符，或由系统自动匹配 `CLIPTextEncode` / `KSampler` / `LoadImage` 节点），也可在 **「合成台」** 一键导出内置通用工作流模板。
 
 ---

@@ -13,6 +13,35 @@ export const NSFW_COSTUME_CATEGORIES = new Set(['内衣・睡衣', '性感穿搭
 
 export const POSE_ANGLES = ['正面', '斜侧', '侧面', '俯视', '仰视'] as const
 
+const POSE_ANGLE_ALIASES: Record<string, string> = {
+  正面: '正面',
+  front: '正面',
+  'front view': '正面',
+  斜侧: '斜侧',
+  'three-quarter': '斜侧',
+  'three quarter': '斜侧',
+  '3/4': '斜侧',
+  '3/4 view': '斜侧',
+  diag: '斜侧',
+  diagonal: '斜侧',
+  侧面: '侧面',
+  side: '侧面',
+  'side view': '侧面',
+  俯视: '俯视',
+  high: '俯视',
+  'high angle': '俯视',
+  top: '俯视',
+  仰视: '仰视',
+  low: '仰视',
+  'low angle': '仰视',
+}
+
+export function normalizePoseAngleFilter(raw?: string): string | undefined {
+  const cleaned = raw?.trim().toLowerCase()
+  if (!cleaned) return undefined
+  return POSE_ANGLE_ALIASES[cleaned] || cleaned
+}
+
 export function isNsfwPose(item: PoseRecord): boolean {
   return NSFW_POSE_SYSTEMS.has(item.体系)
 }
@@ -611,8 +640,15 @@ export class GalleryRepository {
         if (!item.分类.toLowerCase().includes(catFilter) && !enCat.includes(catFilter)) return false
       }
       if (angleFilter) {
+        const canonical = normalizePoseAngleFilter(angleFilter)
         const enAng = (enTerms[item.角度] || '').toLowerCase()
-        if (item.角度.toLowerCase() !== angleFilter && !enAng.includes(angleFilter)) return false
+        if (
+          item.角度.toLowerCase() !== canonical &&
+          item.角度.toLowerCase() !== angleFilter &&
+          !enAng.includes(angleFilter)
+        ) {
+          return false
+        }
       }
       if (tokens.length) {
         const haystack = [

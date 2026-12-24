@@ -4,6 +4,7 @@ import {
   isNsfwPose,
   poseDepthImagePath,
   poseDepthThumbPath,
+  poseGroupKey,
   resolvePublicUrl,
 } from './galleryStore.ts'
 import {
@@ -17,6 +18,7 @@ import {
 import type {
   CharacterCardRecord,
   CostumeRecord,
+  EnCharacterTranslation,
   GalleryItemType,
   PortraitRecord,
   PoseRecord,
@@ -896,6 +898,21 @@ async function executeTool(
       }
     }
 
+    const [enChars, enPoses, enCostumes, enTerms]: [
+      Record<string, EnCharacterTranslation>,
+      Record<string, string>,
+      Record<string, string>,
+      Record<string, string>,
+    ] =
+      lang === 'en'
+        ? await Promise.all([
+            repo.getEnCharacters(),
+            repo.getEnPoses(),
+            repo.getEnCostumes(),
+            repo.getEnTerms(),
+          ])
+        : [{}, {}, {}, {}]
+
     const referenceImages: Array<{
       index: number
       role: 'character_sheet' | 'portrait' | 'costume' | 'pose'
@@ -907,11 +924,15 @@ async function executeTool(
     const localThumbs: string[] = []
 
     if (character) {
+      const enChar = lang === 'en' ? enChars[character.id] : undefined
       referenceImages.push({
         index: referenceImages.length + 1,
         role: 'character_sheet',
         id: character.id,
-        label: `${character.姓名} · ${character.标题}`,
+        label:
+          lang === 'en'
+            ? `${enChar?.name || character.姓名} · ${enChar?.title || character.标题}`
+            : `${character.姓名} · ${character.标题}`,
         image_url: resolvePublicUrl(origin, character.原图),
         thumbnail_url: resolvePublicUrl(origin, character.缩略图),
       })
@@ -922,7 +943,7 @@ async function executeTool(
         index: referenceImages.length + 1,
         role: 'portrait',
         id: portrait.id,
-        label: portrait.标题,
+        label: lang === 'en' ? enTerms[portrait.标题] || enTerms[portrait.发型名称] || portrait.标题 : portrait.标题,
         image_url: resolvePublicUrl(origin, portrait.原图),
         thumbnail_url: resolvePublicUrl(origin, portrait.缩略图),
       })
@@ -933,18 +954,20 @@ async function executeTool(
         index: referenceImages.length + 1,
         role: 'costume',
         id: costume.id,
-        label: costume.服装名称,
+        label: lang === 'en' ? enCostumes[costume.id] || costume.关键词 || costume.服装名称 : costume.服装名称,
         image_url: resolvePublicUrl(origin, costume.预览图 || costume.原图),
         thumbnail_url: resolvePublicUrl(origin, costume.缩略图),
       })
       localThumbs.push(costume.缩略图)
     }
     if (pose) {
+      const poseLabelName = lang === 'en' ? enPoses[poseGroupKey(pose)] || pose.姿势名称 : pose.姿势名称
+      const poseLabelAngle = lang === 'en' ? enTerms[pose.角度] || pose.角度 : pose.角度
       referenceImages.push({
         index: referenceImages.length + 1,
         role: 'pose',
         id: pose.id,
-        label: `${pose.姿势名称} (${pose.角度}${useDepth ? ' · Depth' : ''})`,
+        label: `${poseLabelName} (${poseLabelAngle}${useDepth ? ' · Depth' : ''})`,
         image_url: resolvePublicUrl(origin, useDepth ? poseDepthImagePath(pose.原图) : pose.原图),
         thumbnail_url: resolvePublicUrl(origin, useDepth ? poseDepthThumbPath(pose.缩略图) : pose.缩略图),
       })
@@ -958,6 +981,15 @@ async function executeTool(
       pose,
       stylePreset,
       lang,
+      enLabels:
+        lang === 'en'
+          ? {
+              characters: enChars,
+              poses: enPoses,
+              costumes: enCostumes,
+              terms: enTerms,
+            }
+          : undefined,
     })
 
     const payload = {
@@ -976,30 +1008,53 @@ async function executeTool(
   }
 
   if (name === 'build_character_sheet_prompt') {
+    const lang: 'zh' | 'en' = asString(args.lang) === 'en' ? 'en' : 'zh'
     const baseId = asString(args.base_character_id)
     let seeded: Partial<SheetPromptInput> = {}
     if (baseId) {
-      const list = await repo.getCharacters()
+      const [list, enChars, enTerms]: [
+        CharacterCardRecord[],
+        Record<string, EnCharacterTranslation>,
+        Record<string, string>,
+      ] = await Promise.all([
+        repo.getCharacters(),
+        lang === 'en' ? repo.getEnCharacters() : Promise.resolve({} as Record<string, EnCharacterTranslation>),
+        lang === 'en' ? repo.getEnTerms() : Promise.resolve({} as Record<string, string>),
+      ])
       const found = list.find((c) => c.id === baseId)
       if (!found) {
         return { isError: true, content: [{ type: 'text', text: `Base character card not found: ${baseId}` }] }
       }
-      seeded = {
-        style: found.画风 === '二次元' ? '二次元' : '写实',
-        name: found.姓名,
-        gender: found.性别 === '男' ? '男' : '女',
-        age: found.年龄,
-        height: found.身高,
-        appearance: `${found.发型}；自然妆容，保留真实细腻纹理。`,
-        outfit: `${found.标题}：${found.穿搭摘要}`,
-        palette: found.色卡,
+      if (lang === 'en') {
+        const en = enChars[found.id]
+        seeded = {
+          style: found.画风 === '二次元' ? 'anime' : 'realistic',
+          name: en?.name || found.姓名,
+          gender: found.性别 === '男' ? 'male' : 'female',
+          age: found.年龄,
+          height: found.身高,
+          appearance: `${en?.hair || found.发型}; natural makeup with authentic fine skin texture.`,
+          outfit: `${en?.title || found.标题}: ${en?.summary || found.穿搭摘要}`,
+          palette: found.色卡.map((c) => enTerms[c] || c),
+        }
+      } else {
+        seeded = {
+          style: found.画风 === '二次元' ? '二次元' : '写实',
+          name: found.姓名,
+          gender: found.性别 === '男' ? '男' : '女',
+          age: found.年龄,
+          height: found.身高,
+          appearance: `${found.发型}；自然妆容，保留真实细腻纹理。`,
+          outfit: `${found.标题}：${found.穿搭摘要}`,
+          palette: found.色卡,
+        }
       }
     }
 
     const result = buildMcpCharacterSheetPrompt({
       ...seeded,
       template: asString(args.template) as SheetTemplateId | undefined,
-      lang: (asString(args.lang) as 'zh' | 'en' | undefined) || 'zh',
+      lang,
       style: (asString(args.style) as SheetPromptInput['style']) ?? seeded.style,
       name: asString(args.name) ?? seeded.name,
       gender: (asString(args.gender) as SheetPromptInput['gender']) ?? seeded.gender,

@@ -1,9 +1,31 @@
 import type {
   CharacterCardRecord,
   CostumeRecord,
+  EnCharacterTranslation,
   PortraitRecord,
   PoseRecord,
 } from './types.ts'
+
+export interface McpRecipeEnLabels {
+  characters?: Record<string, EnCharacterTranslation>
+  poses?: Record<string, string>
+  costumes?: Record<string, string>
+  terms?: Record<string, string>
+}
+
+const CJK_RE = /[\u4e00-\u9fff]/
+
+const BODY_TYPE_ZH_TO_EN: Record<string, string> = {
+  '丰满曼妙沙漏曲线（纤腰长腿、上围饱满）': 'Curvy hourglass silhouette (slim waist, long legs, fuller bust)',
+  '高挑匀称超模比例（修长双腿、线条利落）': 'Tall model proportions (long legs, sleek silhouette)',
+  '纤细娇小少女比例（轻盈匀称、腰线清晰）': 'Petite slender proportions (light, balanced waist)',
+  '健康紧致运动线条（肩颈挺拔、比例协调）': 'Toned athletic physique (poised shoulders, balanced frame)',
+  '挺拔宽肩修长男模身材（轮廓利落）': 'Tall broad-shouldered male model build (crisp silhouette)',
+}
+
+function poseGroupKeyLocal(pose: PoseRecord): string {
+  return pose.id.replace(/_(front|diag|side|high|low|top|back)$/i, '')
+}
 
 export const RECIPE_STYLE_PRESETS: Record<
   string,
@@ -88,8 +110,10 @@ export function buildMcpRecipePrompt(params: {
   pose?: PoseRecord | null
   stylePreset?: string
   lang?: 'zh' | 'en'
+  enLabels?: McpRecipeEnLabels
 }): string {
   const lang = params.lang === 'en' ? 'en' : 'zh'
+  const enLabels = params.enLabels
   const presetKey = params.stylePreset && params.stylePreset in RECIPE_STYLE_PRESETS ? params.stylePreset : 'realistic'
   const styleInfo = RECIPE_STYLE_PRESETS[presetKey]
   const activeCharacter = params.character || null
@@ -106,19 +130,27 @@ export function buildMcpRecipePrompt(params: {
   if (lang === 'en') {
     if (activeCharacter) {
       characterIdx = idx
+      const enChar = enLabels?.characters?.[activeCharacter.id]
+      const charName = enChar?.name || activeCharacter.姓名
+      const charTitle = enChar?.title || activeCharacter.标题
       if (activeCostume) {
         clauses.push(
-          `• Character Sheet (Image ${idx}): Multi-view turnaround sheet of one single character (${activeCharacter.姓名} · ${activeCharacter.标题}), NOT multiple people. Strictly keep this character's face shape, facial features, hairstyle, hair color, skin tone, and body proportions; replace the outfit with the costume reference below. Do not copy the sheet's grid borders, color swatches, or text labels — output a single cohesive artwork.`,
+          `• Character Sheet (Image ${idx}): Multi-view turnaround sheet of one single character (${charName} · ${charTitle}), NOT multiple people. Strictly keep this character's face shape, facial features, hairstyle, hair color, skin tone, and body proportions; replace the outfit with the costume reference below. Do not copy the sheet's grid borders, color swatches, or text labels — output a single cohesive artwork.`,
         )
       } else {
         clauses.push(
-          `• Character Sheet (Image ${idx}): Multi-view turnaround & outfit breakdown sheet of one single character (${activeCharacter.姓名} · ${activeCharacter.标题}), NOT multiple people. Strictly preserve the character's face, hairstyle, body proportions, and complete outfit, hosiery, footwear, and accessories. Do not copy grid lines, swatches, or text labels — output a single cohesive artwork.`,
+          `• Character Sheet (Image ${idx}): Multi-view turnaround & outfit breakdown sheet of one single character (${charName} · ${charTitle}), NOT multiple people. Strictly preserve the character's face, hairstyle, body proportions, and complete outfit, hosiery, footwear, and accessories. Do not copy grid lines, swatches, or text labels — output a single cohesive artwork.`,
         )
       }
       idx++
     }
     if (activePortrait) {
-      const hairDesc = activePortrait.发型名称 && activePortrait.发型名称 !== '标准基础款' ? activePortrait.标题 : activePortrait.发长
+      const rawHair = activePortrait.发型名称 && activePortrait.发型名称 !== '标准基础款' ? activePortrait.标题 : activePortrait.发长
+      const hairDesc =
+        enLabels?.terms?.[rawHair] ||
+        enLabels?.terms?.[activePortrait.发型名称] ||
+        enLabels?.terms?.[activePortrait.发长] ||
+        rawHair
       const outfitNote = activeCostume ? '' : ' Keep visible clothing from Image 1; do not copy mannequin surfaces from the pose reference.'
       clauses.push(
         `• Subject (Image ${idx}): Preserve the face shape, facial features, hairstyle (${hairDesc}), hair color, and uniform skin tone across face and exposed skin.${outfitNote}`,
@@ -126,8 +158,12 @@ export function buildMcpRecipePrompt(params: {
       idx++
     }
     if (activeCostume) {
+      const costumeDesc =
+        (activeCostume.关键词 && !CJK_RE.test(activeCostume.关键词) ? activeCostume.关键词 : '') ||
+        enLabels?.costumes?.[activeCostume.id] ||
+        activeCostume.服装名称
       clauses.push(
-        `• Outfit (Image ${idx}): Dress the character in the complete outfit and accessories shown in Image ${idx} (${activeCostume.关键词 || activeCostume.服装名称}), faithfully matching every color, cut, fabric texture, and accessory.`,
+        `• Outfit (Image ${idx}): Dress the character in the complete outfit and accessories shown in Image ${idx} (${costumeDesc}), faithfully matching every color, cut, fabric texture, and accessory.`,
       )
       costumeIdx = idx
       idx++
@@ -138,8 +174,10 @@ export function buildMcpRecipePrompt(params: {
         : characterIdx
           ? `, wearing the full outfit from Image ${characterIdx}`
           : ''
+      const poseNameEn = enLabels?.poses?.[poseGroupKeyLocal(activePose)] || activePose.姿势名称
+      const angleEn = enLabels?.terms?.[activePose.角度] || activePose.角度
       clauses.push(
-        `• Pose & Framing (Image ${idx}): Follow the body pose and camera angle in Image ${idx} (${activePose.姿势名称}, ${activePose.角度}). Use Image ${idx} strictly as pose/composition guidance — render a realistic/styled character${wear}, never a gray 3D mannequin or depth map surface.`,
+        `• Pose & Framing (Image ${idx}): Follow the body pose and camera angle in Image ${idx} (${poseNameEn}, ${angleEn}). Use Image ${idx} strictly as pose/composition guidance — render a realistic/styled character${wear}, never a gray 3D mannequin or depth map surface.`,
       )
       idx++
     }
@@ -330,10 +368,12 @@ export function buildMcpCharacterSheetPrompt(input: SheetPromptInput): {
       ? `【参考图规则】已提供 ${refCount} 张参考图：优先沿用参考图中的人物脸型、五官、肤色、发型与可见穿搭，不要复制参考图背景、水印、文字或原有排版。`
       : '【原创设定】纯原创成年角色，不模仿任何真实明星或受版权保护的角色。'
 
+  const bodyTypeEn = input.body_type ? BODY_TYPE_ZH_TO_EN[input.body_type.trim()] || input.body_type.trim() : ''
+
   const identity = isEn
     ? [
         `- Adult ${isMale ? 'male' : 'female'}, age ${age}, height ${height}`,
-        input.body_type ? `- Body proportions: ${input.body_type}` : '',
+        bodyTypeEn ? `- Body proportions: ${bodyTypeEn}` : '',
         `- Face, hair & makeup: ${appearance}`,
         `- Complete outfit & accessories: ${outfit}`,
       ]

@@ -94,5 +94,24 @@ test('data labels cover every pose, costume and term, keyed by the existing ids'
     )
     assert.deepEqual(Object.keys(labels.characters).filter((k) => !characterIds.has(k)), [], `${lang}: stale character ids`)
     assert.deepEqual([...terms].filter((k) => !labels.terms[k]), [], `${lang}: terms without label`)
+
+    // Guard against leftover CJK characters in non-Chinese translation values (#78)
+    const cjkRe = /[\u4e00-\u9fff]/
+    const leaks: string[] = []
+    for (const [k, v] of Object.entries(labels.poses)) {
+      if (cjkRe.test(v)) leaks.push(`poses.${k}=${v}`)
+    }
+    for (const [k, v] of Object.entries(labels.costumes)) {
+      if (cjkRe.test(v)) leaks.push(`costumes.${k}=${v}`)
+    }
+    for (const [k, v] of Object.entries(labels.terms)) {
+      if (cjkRe.test(v)) leaks.push(`terms.${k}=${v}`)
+    }
+    for (const [k, entry] of Object.entries(labels.characters)) {
+      for (const field of ['name', 'title', 'hair', 'summary'] as const) {
+        if (cjkRe.test(entry[field])) leaks.push(`characters.${k}.${field}=${entry[field]}`)
+      }
+    }
+    assert.deepEqual(leaks, [], `${lang}: leftover CJK characters found in i18n JSON`)
   }
 })

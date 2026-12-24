@@ -3,9 +3,13 @@
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
-from .routes import find_item, open_reference_image, select_costume_view
+from .routes import find_item, load_en_i18n, open_reference_image, select_costume_view
+
+_POSE_ANGLE_SUFFIX_RE = re.compile(r"_(front|diag|side|high|low|top|back)$", re.IGNORECASE)
+_CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 
 if TYPE_CHECKING:
     from PIL import Image
@@ -76,13 +80,28 @@ def _load_pil_image(
     return img
 
 
+def _pose_group_key(item: dict) -> str:
+    return _POSE_ANGLE_SUFFIX_RE.sub("", str(item.get("id", "")))
+
+
 def _build_pose_prompts(item: dict) -> tuple[str, str]:
     title = item.get("姿势名称") or item.get("标题") or "标准姿势"
     system = item.get("体系", "")
     cat = item.get("分类", "")
     angle = item.get("角度", "正面")
     zh = f"{angle}视角，动作：{title}（{system}·{cat}）"
-    en = f"{angle} view, pose: {title} ({cat})"
+
+    en_poses = load_en_i18n("poses")
+    en_terms = load_en_i18n("terms")
+    en_title = en_poses.get(_pose_group_key(item), "") or en_terms.get(title, "") or title
+    en_cat = en_terms.get(cat, "") or cat
+    en_angle = en_terms.get(angle, "") or angle
+    angle_phrase = (
+        en_angle
+        if ("view" in en_angle.lower() or "angle" in en_angle.lower())
+        else f"{en_angle} view"
+    )
+    en = f"{angle_phrase}, pose: {en_title} ({en_cat})"
     return zh, en
 
 
@@ -90,7 +109,11 @@ def _build_costume_prompts(item: dict) -> tuple[str, str]:
     title = item.get("服装名称") or item.get("标题") or ""
     cat = item.get("分类", "")
     tags = "、".join(item.get("标签", [])[:8])
-    desc_en = item.get("关键词", "") or title
+    raw_kw = (item.get("关键词") or "").strip()
+    if raw_kw and not _CJK_RE.search(raw_kw):
+        desc_en = raw_kw
+    else:
+        desc_en = load_en_i18n("costumes").get(str(item.get("id", "")), "") or title
     zh = f"身穿{cat}：{title}" + (f"（细节：{tags}）" if tags else "")
     return zh, desc_en
 
@@ -101,7 +124,11 @@ def _build_portrait_prompts(item: dict) -> tuple[str, str]:
     hair_len = item.get("发长", "")
     hair_style = item.get("发型名称") or item.get("发型") or ""
     zh = f"人物面部与发型：{hair_len}、{hair_style}（{section}，{title}）"
-    en = f"character hairstyle and face reference: {hair_len}, {hair_style}"
+
+    en_terms = load_en_i18n("terms")
+    en_hair_len = en_terms.get(hair_len, "") or hair_len
+    en_hair_style = en_terms.get(hair_style, "") or hair_style
+    en = f"character hairstyle and face reference: {en_hair_len}, {en_hair_style}"
     return zh, en
 
 
