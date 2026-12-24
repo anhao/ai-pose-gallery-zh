@@ -424,6 +424,61 @@ test('Worker returns 404 no-store when static image/data paths hit SPA HTML fall
   assert.equal(content.filter((c) => c.type === 'image').length, 0)
 })
 
+test('Worker serves SPA routes via / (without 307 redirect) and returns 404 for unknown files/APIs under not_found_handling=none', async () => {
+  const spaHtml = '<!doctype html><html><body>AI Pose Gallery</body></html>'
+  const cfAutoTrailingSlashEnv: Env = {
+    ASSETS: {
+      async fetch(request: Request): Promise<Response> {
+        const pathname = new URL(request.url).pathname
+        // Simulate Cloudflare Static Assets default html_handling="auto-trailing-slash" + not_found_handling="none"
+        if (pathname === '/') {
+          return new Response(request.method === 'HEAD' ? null : spaHtml, {
+            status: 200,
+            headers: {
+              'Content-Type': 'text/html; charset=utf-8',
+              'Cache-Control': 'public, max-age=0, must-revalidate',
+            },
+          })
+        }
+        if (pathname === '/index.html') {
+          return new Response(null, { status: 307, headers: { Location: '/' } })
+        }
+        return new Response('Not Found', { status: 404 })
+      },
+    },
+  }
+
+  // Deep-linked SPA routes return 200 HTML (not 307 redirect to /)
+  for (const spaPath of ['/poses', '/characters', '/character-studio', '/mcp-guide']) {
+    const res = await worker.fetch(new Request(`${PUBLIC_ORIGIN}${spaPath}`), cfAutoTrailingSlashEnv)
+    assert.equal(res.status, 200, `GET ${spaPath} should serve SPA shell with 200`)
+    assert.match(res.headers.get('content-type') || '', /^text\/html/i)
+    assert.equal(await res.text(), spaHtml)
+
+    const headRes = await worker.fetch(new Request(`${PUBLIC_ORIGIN}${spaPath}`, { method: 'HEAD' }), cfAutoTrailingSlashEnv)
+    assert.equal(headRes.status, 200, `HEAD ${spaPath} should return 200`)
+    assert.equal(await headRes.text(), '')
+  }
+
+  // Non-GET/HEAD on unknown SPA path returns 404
+  const postSpa = await worker.fetch(new Request(`${PUBLIC_ORIGIN}/poses`, { method: 'POST' }), cfAutoTrailingSlashEnv)
+  assert.equal(postSpa.status, 404)
+
+  // Missing static files (including asset prefixes and dotted filenames) and unknown /api/* return 404 no-store
+  for (const missing of ['/img/missing.webp', '/thumbs/missing.webp', '/data/missing.json', '/assets/missing.js', '/favicon.ico', '/api/unknown']) {
+    const res = await worker.fetch(new Request(`${PUBLIC_ORIGIN}${missing}`), cfAutoTrailingSlashEnv)
+    assert.equal(res.status, 404, `GET ${missing} should return 404`)
+    assert.equal(res.headers.get('cache-control'), 'no-store')
+  }
+
+  // wrangler.jsonc must NOT route /img/*, /thumbs/*, /data/* through run_worker_first
+  const wranglerText = readFileSync(join(ROOT, 'wrangler.jsonc'), 'utf8')
+  assert.match(wranglerText, /"not_found_handling"\s*:\s*"none"/)
+  assert.doesNotMatch(wranglerText, /"run_worker_first"[^\]]*"\/img\/\*"/)
+  assert.doesNotMatch(wranglerText, /"run_worker_first"[^\]]*"\/thumbs\/\*"/)
+  assert.doesNotMatch(wranglerText, /"run_worker_first"[^\]]*"\/data\/\*"/)
+})
+
 test('local data path safety check exists on disk', () => {
   assert.equal(existsSync(join(ROOT, 'data/character-zh.json')), true)
 })
