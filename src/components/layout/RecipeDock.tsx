@@ -17,7 +17,7 @@ export function RecipeDock() {
   const isCharacterMode = recipe.mode === 'character'
   const extraCount = (recipe.extraImages || []).length
   const workflowImages = apiConfig.activeProvider === 'comfyui' && recipe.workflowImagesIdentity === workflowIdentity(apiConfig.comfyuiParams.workflowJson) ? Object.values(recipe.workflowImages || {}) : []
-  const count = (isCharacterMode ? [recipe.character, recipe.costume, recipe.pose] : [recipe.portrait, recipe.costume, recipe.pose]).filter(Boolean).length + extraCount + workflowImages.length
+  const count = (isCharacterMode ? [recipe.character, recipe.pose] : [recipe.portrait, recipe.costume, recipe.pose]).filter(Boolean).length + extraCount + workflowImages.length
 
   // 在合成台、角色卡创作台、设置页、MCP 接入页、指南页隐藏底部悬浮栏，避免与页面内组件重复
   if (

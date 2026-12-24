@@ -2,7 +2,7 @@ import { Link, useMatches } from '@tanstack/react-router'
 import { DicesIcon, ShieldCheckIcon, SparklesIcon } from 'lucide-react'
 import { Fragment } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { costumesQuery, portraitsQuery, posesQuery } from '@/api/gallery'
+import { charactersQuery, costumesQuery, portraitsQuery, posesQuery } from '@/api/gallery'
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
 import {
   Breadcrumb,
@@ -20,16 +20,28 @@ import { t } from '@/i18n'
 import { LanguageMenu, LanguageSwitch } from '@/components/common/LanguageSwitch'
 
 export function AppHeader() {
-  const { recipe, randomizeRecipe, safeMode, toggleSafeMode } = useStudio()
+  const { recipe, setCharacter, randomizeRecipe, safeMode, toggleSafeMode } = useStudio()
   const qc = useQueryClient()
   const crumbs = useMatches({
     select: (matches) =>
       matches.filter((m) => m.staticData.title).map((m) => ({ title: m.staticData.title!, path: m.pathname })),
   })
 
-  const selectedCount = (recipe.mode === 'character' ? [recipe.character, recipe.costume, recipe.pose] : [recipe.portrait, recipe.costume, recipe.pose]).filter(Boolean).length
+  const isCharacterMode = recipe.mode === 'character'
+  const selectedMax = isCharacterMode ? 2 : 3
+  const selectedCount = (isCharacterMode ? [recipe.character, recipe.pose] : [recipe.portrait, recipe.costume, recipe.pose]).filter(Boolean).length
 
   const handleRandom = async () => {
+    if (isCharacterMode) {
+      const [chars, posesRes] = await Promise.all([
+        qc.ensureQueryData(charactersQuery),
+        qc.ensureQueryData(posesQuery),
+      ])
+      const picked = chars[Math.floor(Math.random() * chars.length)]
+      if (picked) setCharacter(picked)
+      randomizeRecipe({ poses: posesRes.items })
+      return
+    }
     const [posesRes, costumes, portraits] = await Promise.all([
       qc.ensureQueryData(posesQuery),
       qc.ensureQueryData(costumesQuery),
@@ -91,7 +103,7 @@ export function AppHeader() {
             <span className="hidden @lg/header:inline">{t('AI 合成台')}</span>
             {selectedCount > 0 && (
               <span className="ml-1 rounded-full bg-primary-foreground/20 px-1.5 py-0.2 text-[11px] font-bold">
-                {selectedCount}/3
+                {selectedCount}/{selectedMax}
               </span>
             )}
           </Link>
