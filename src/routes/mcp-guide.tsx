@@ -42,8 +42,8 @@ const MCP_TOOL_DOCS: McpToolDoc[] = [
   },
   {
     name: 'search_poses',
-    desc: '检索 2,100 视角（6,300 张）自研原创姿势图，同时返回 3D人偶、1:1 线稿与 Depth 深度图链接。',
-    params: ['query', 'system', 'angle', 'mode', 'use_depth', 'include_preview'],
+    desc: '检索 2,600 视角（7,800 张）自研原创姿势图，同时返回 3D人偶、1:1 线稿与 Depth 深度图链接（默认 SFW 安全模式）。',
+    params: ['query', 'system', 'angle', 'mode', 'use_depth', 'include_nsfw', 'include_preview'],
   },
   {
     name: 'search_costumes',

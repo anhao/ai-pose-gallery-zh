@@ -24,6 +24,8 @@ SYSTEM_I18N = {
     "上半身单人": ("Upper-Body · Portrait & Hands", "ครึ่งตัวบน・ท่ามือและพอร์ตเทรต"),
     "全身单人・男模专属": ("Full-Body · Male Model", "เต็มตัว・นายแบบชาย"),
     "双人互动": ("Duo · Couple & Friends", "คู่รักและเพื่อน・ท่าคู่"),
+    "全身单人・性感魅惑": ("Full-Body · Sensual Glamour", "เต็มตัว・เซ็กซี่เย้ายวน"),
+    "双人亲密・浪漫张力": ("Duo · Intimate Romance", "คู่รัก・โรแมนติกใกล้ชิด"),
 }
 
 CATEGORY_I18N = {
@@ -56,6 +58,16 @@ CATEGORY_I18N = {
     "坐姿双人": ("Seated Duo", "ท่านั่งคู่"),
     "对视互动": ("Close Gaze", "ท่าสบตา"),
     "双女闺蜜": ("Besties Duo", "ท่าคู่เพื่อนสาว"),
+    "魅惑站姿": ("Alluring Stance", "ท่ายืนเย้ายวน"),
+    "跪姿曲线": ("Kneeling Curves", "ท่าคุกเข่าส่วนโค้ง"),
+    "柔韧张力": ("Flexibility & Arch", "ท่ายืดหยุ่นแอ่นโค้ง"),
+    "画报卧姿": ("Boudoir Reclining", "ท่านอนเอนนิตยสาร"),
+    "撩人回眸": ("Sultry Look Back", "ท่าหันมองเย้ายวน"),
+    "壁咚贴近": ("Wall Lean & Close", "ท่าพิงกำแพงใกล้ชิด"),
+    "坐腿依偎": ("Lap Embrace", "ท่านั่งตักอิงแอบ"),
+    "托举公主抱": ("Carry & Lift", "ท่าอุ้มและยกตัว"),
+    "缠绵相拥": ("Deep Embrace", "ท่ากอดแนบชิด"),
+    "亲吻前夕": ("Near-Kiss Romance", "ท่าใกล้ชิดก่อนจูบ"),
 }
 
 
@@ -1056,10 +1068,266 @@ def build_roster():
             "pose_prompt": desc,
         })
 
+    # =========================================================================
+    # 6. 全身单人・性感魅惑 (50 groups: full_allure_P001..P050) [18+ SFW-gated]
+    # =========================================================================
+    full_allure = [
+        # 魅惑站姿 (10)
+        ("魅惑站姿", "极致S形顶胯・单手撩颈", "Deep S-curve hip pop, hand grazing neck", "ท่ายืนโค้ง S สุดเย้ายวน มือแตะลำคอ",
+         "Dramatic pin-up fashion standing pose with accentuated hourglass S-curve, hips pushed boldly to the right, torso angled gracefully, left hand sliding delicately along the side of the neck, right hand resting on the curve of the outer hip, left heel lifted high on tiptoe."),
+        ("魅惑站姿", "挺胸反弓・双手抱后脑", "Standing arched back, hands behind head", "ยืนแอ่นอกโค้งหลัง สองมือประสานท้ายทอย",
+         "Alluring glamour standing pose with both hands lifted gracefully behind the head, elbows open wide framing the silhouette, ribcage lifted and lower back arched smoothly, weight shifted onto one leg with opposite knee slightly forward."),
+        ("魅惑站姿", "扶墙挺腰・单脚踮地诱惑站", "Leaning hand on wall, arched waist tiptoe", "มือยันกำแพงแอ่นเอว เขย่งปลายเท้า",
+         "High-tension editorial standing pose leaning forward slightly with right palm pressed against an invisible side wall, hips angled outward in a sweeping curve, left hand trailing down the side of the thigh, left foot poised on high tiptoe."),
+        ("魅惑站姿", "前倾俯身・双手搭膝望镜", "Deep forward lean, hands braced on knees", "โน้มตัวไปข้างหน้ามือวางบนเข่าอย่างมีเสน่ห์",
+         "Playful glamorous standing forward-lean pose with hips angled back and upper torso tilted gracefully toward the camera, both hands resting lightly on the front of slightly bent knees, head lifted to look forward."),
+        ("魅惑站姿", "单手高举伸展・侧腰拉长曲线", "One arm stretched high, sculpted side-waist arch", "ชูแขนข้างหนึ่งเหยียดสูง โชว์ส่วนโค้งเอว",
+         "Sensual stretch standing pose with right arm raised straight overhead elongating the ribcage and waist curve, torso bent sideways in a sleek crescent arc, left hand resting softly along the outer hip, ankles crossed delicately."),
+        ("魅惑站姿", "双臂背后交握・极致挺胸立姿", "Hands clasped behind lower back, chest lifted", "มือประสานด้านหลัง ยืนแอ่นอกสง่า",
+         "Bold silhouette standing pose with both arms drawn cleanly behind the lower back, shoulders rolled open, chest lifted prominently and waist arched, feet placed in a poised catwalk stance."),
+        ("魅惑站姿", "单腿高抬扶踝・时尚I字拉腿", "Standing high leg stretch holding ankle", "ยืนยกขาสูงจับข้อเท้าแบบบัลเลต์",
+         "Athletic glamour dance pose standing balanced on the right leg while lifting the left leg gracefully high to the side holding the ankle cleanly with the left hand, right arm extended outward for elegant poise."),
+        ("魅惑站姿", "交叉腿贴墙・双手滑腰线", "Crossed legs against wall, hands tracing waist", "ยืนไขว้ขาพิงกำแพง มือลูบแนวเอว",
+         "Sultry runway standing pose leaning lightly back against an invisible wall with one leg crossed smoothly in front of the other, both hands sliding softly along the narrowest curve of the waist."),
+        ("魅惑站姿", "单手轻托胸下・侧身曼妙站", "Three-quarter alluring stance, hand beneath ribcage", "ยืนเฉียงข้าง มือประคองช่วงเอวบน",
+         "Refined fashion lingerie-catalog standing pose turned three-quarters, one hand resting delicately below the ribcage accentuating the hourglass waist, other arm trailing down the thigh, knees softly staggered."),
+        ("魅惑站姿", "双脚微分・前倾单手挑下巴", "Forward-tilted glamour stance, finger to chin", "ยืนโน้มตัวเล็กน้อย ปลายนิ้วแตะคาง",
+         "Captivating pin-up standing pose leaning subtly toward the camera with weight shifted onto one hip, right fingertip poised lightly at the chin, left hand resting on the curve of the hip."),
+
+        # 跪姿曲线 (10)
+        ("跪姿曲线", "跪姿极致反弓・双手撩发后仰", "Kneeling deep backbend, hands behind head", "คุกเข่าแอ่นหลังลึก สองมือเสยท้ายทอย",
+         "Dramatic artistic kneeling backbend pose, kneeling gracefully on both knees on the studio floor, torso arched deeply backward with chest lifted, both hands sweeping gracefully up behind the head, dramatic sculpted S-curve silhouette."),
+        ("跪姿曲线", "侧跪单手撑地・修长腰臀线", "Side kneeling propped on one hand, sweeping waist curve", "คุกเข่าตะแคงมือหนึ่งยันพื้น โชว์ส่วนโค้งเอวสะโพก",
+         "Alluring studio kneeling pose resting sideways on folded legs, right hand braced smoothly on the studio floor for support, torso curving gracefully upward while left hand rests delicately on the lifted hip."),
+        ("跪姿曲线", "跪立单手触脚跟・优雅后弯", "Upright kneeling arch reaching back to heel", "คุกเข่าตั้งตัวแอ่นหลัง มือแตะส้นเท้า",
+         "Classical dance kneeling arch pose, hips pressed softly forward over both knees, right hand reaching gracefully back toward the right heel while left arm sweeps high overhead in an artistic arc."),
+        ("跪姿曲线", "跪坐微倾前探・双手撑地望镜", "Kneeling sit leaning forward on both palms", "นั่งคุกเข่าโน้มตัวไปข้างหน้า มือยันพื้น",
+         "Soft intimate editorial kneeling pose sitting back lightly on heels while leaning the upper torso forward with both palms braced gracefully on the floor in front of the knees, back smoothly arched and head lifted."),
+        ("跪姿曲线", "单膝跪地・另一腿侧伸大片", "One knee kneeling, opposite leg extended sleekly aside", "คุกเข่าข้างเดียว เหยียดอีกขาออกด้านข้าง",
+         "Dynamic fashion kneeling pose balanced on the left knee with the right leg stretched long and pointed cleanly out to the side, torso angled gracefully with right hand tracing the extended thigh and left hand on hip."),
+        ("跪姿曲线", "双膝跪坐扭腰・单臂轻抬", "Kneeling torso twist, one arm lifted softly", "นั่งคุกเข่าบิดเอว ยกแขนข้างหนึ่งอ่อนช้อย",
+         "Graceful glamour kneeling pose resting on both knees, twisting the upper torso dramatically toward the camera with chest lifted, one hand resting on the opposite hip and the other arm curved delicately near the head."),
+        ("跪姿曲线", "跪姿俯身猫式伸展・侧面曲线", "Artistic yoga cat-stretch kneeling arch", "คุกเข่ายืดหลังแอ่นสไตล์โยคะ โชว์แนวหลัง",
+         "Elegant pilates and dance floor-stretch pose on hands and knees with chest lowered smoothly toward the floor, forearms extended forward, lower back curving deeply in a clean artistic arch, hips raised smoothly."),
+        ("跪姿曲线", "高跪挺身・双手轻抚腰侧", "Tall upright kneeling, hands sliding along waist", "คุกเข่าตัวตรง มือวางประคองเอวสองข้าง",
+         "Sculpted studio tall-kneeling pose with thighs upright, hips shifted slightly to one side creating a sleek waist curve, both hands resting lightly along the waist and hips, head tilted alluringly."),
+        ("跪姿曲线", "跪姿单腿后抬・芭蕾地板延展", "Floor kneeling arabesque, one leg extended back", "คุกเข่าเหยียดขาข้างหนึ่งไปด้านหลังแบบบัลเลต์",
+         "Graceful dance floor pose balanced on hands and left knee while stretching the right leg cleanly backward and upward in a sleek pointed ballet arabesque line, spine curved smoothly."),
+        ("跪姿曲线", "跪坐斜倚・单手托腮慵懒感", "Relaxed diagonal kneeling sit, chin on palm", "นั่งคุกเข่าเอนเฉียง เท้าคางอย่างผ่อนคลาย",
+         "Languid boudoir studio kneeling pose sitting angled on folded legs, leaning softly onto one hand while propping the chin lightly in the other palm with an inviting head tilt."),
+
+        # 柔韧张力 (10)
+        ("柔韧张力", "地板前劈叉・上身优雅后仰", "Floor front split with graceful upper backbend", "ฉีกขาหน้าแนบพื้น แอ่นหลังสง่างาม",
+         "Impressive ballet floor front-split pose with legs stretched long front and back along the studio floor, torso lifted proudly and arched gracefully backward with fingertips touching lightly on the floor for poise."),
+        ("柔韧张力", "大一字横叉・单臂舒展抬起", "Wide straddle split, one arm reaching gracefully", "ฉีกขาข้างแนบพื้น ชูแขนข้างหนึ่งอ่อนช้อย",
+         "Sleek contemporary dance straddle-split pose seated on the studio floor with legs extended wide to both sides, torso leaning gracefully sideways over one leg while the opposite arm sweeps overhead."),
+        ("柔韧张力", "优雅下腰拱桥・极致柔韧曲线", "Graceful gymnastic bridge arch pose", "ท่าสะพานโค้งยิมนาสติก โชว์ความอ่อนตัว",
+         "Artistic acrobatic bridge-arch pose supported cleanly on both palms and feet with waist and hips lifted in a smooth dramatic rainbow curve, head relaxed back between the arms."),
+        ("柔韧张力", "单腿拱桥・一脚直指天际", "Single-leg bridge arch, one leg lifted high", "สะพานโค้งยกขาข้างหนึ่งเหยียดตรงขึ้นฟ้า",
+         "Sculptural dance bridge pose with shoulders and one foot grounded while lifting the hips high and extending the other leg sleekly straight upward with pointed toes."),
+        ("柔韧张力", "站立前屈手触地・修长腿部线条", "Standing sleek forward fold, fingertips to floor", "ยืนก้มตัวปลายนิ้วแตะพื้น โชว์ขาเรียวยาว",
+         "Poised flexibility standing forward-fold pose with straight slender legs, hinging smoothly at the hips so fingertips brush the studio floor in front of the toes, head glancing slightly forward."),
+        ("柔韧张力", "站立一字后举・舞者蝎子式", "Standing dancer arabesque reaching back for ankle", "ท่ายืนนักเต้นยกขาหลังจับข้อเท้า",
+         "Elegant classical dancer pose balanced on the right leg, arching the back smoothly while lifting the left leg high behind and holding the left ankle overhead with the left hand."),
+        ("柔韧张力", "坐姿抱腿高举・修长V形腿线", "Seated high leg lift holding extended ankle", "นั่งยกขาข้างหนึ่งสูงจับข้อเท้าเป็นเส้นตรง",
+         "Graceful ballet studio flexibility pose seated sideways on the studio floor, left hand braced cleanly behind for balance while extending the right leg diagonally upward in a poised classical dance line holding the calf lightly."),
+        ("柔韧张力", "地板美人鱼侧弯・极致柔美弧线", "Floor mermaid side-arch stretch pose", "ท่านั่งนางเงือกเอนตัวด้านข้างโค้งสวยงาม",
+         "Poetic pilates mermaid pose sitting with legs folded neatly to one side, right palm braced on the floor while arching the ribcage outward and sweeping the left arm high overhead in a fluid arc."),
+        ("柔韧张力", "坐姿双手后撑・单膝高屈画报", "Seated leaning back on hands, one knee raised sharply", "นั่งเอนมือยันพื้นด้านหลัง ชันเข่าข้างหนึ่งสูง",
+         "Bold studio fashion seated pose leaning back on both hands with chest lifted and back arched, left knee bent upright gracefully while right leg extends sleekly along the floor with pointed foot."),
+        ("柔韧张力", "舞者半蹲后仰・单臂向天伸展", "Low dance lunge backbend, arm reaching skyward", "ท่าย่อเต้นแอ่นตัวไปด้านหลัง ชูแขนขึ้นฟ้า",
+         "Expressive contemporary dance low-lunge backbend with front knee bent deeply, back leg stretched straight behind, torso curving backward dramatically with one arm reaching upward."),
+
+        # 画报卧姿 (10)
+        ("画报卧姿", "画报侧卧支肘・沙漏腰臀弧线", "Glamorous editorial side-recline propped on elbow", "นอนตะแคงเท้าศอกสไตล์นิตยสาร โชว์โค้งเอวสะโพก",
+         "Glamorous editorial side-reclining pose on the studio floor, propped effortlessly on one forearm, waist curved in an elongated hourglass arc, top knee bent forward gracefully and bottom leg stretched long."),
+        ("画报卧姿", "俯卧手托下巴・双小腿俏皮微翘", "Prone chin in hands, calves lifted playfully", "นอนคว่ำเท้าคาง ยกปลายขาขึ้นอย่างขี้เล่น",
+         "Playful boudoir studio prone pose lying on the stomach with elbows propped cleanly on the floor and chin resting delicately in both palms, both lower legs bent upward at the knees with crossed ankles."),
+        ("画报卧姿", "俯卧撑身反弓・高挑天鹅颈曲线", "Prone cobra-arch push-up, lifted swan neck", "นอนคว่ำดันตัวแอ่นหลังแบบท่าโคบรา โชว์ลำคอระหง",
+         "Sensual editorial cobra-arch pose lying prone on the studio floor, pushing the upper torso high up on extended arms with a graceful spinal arch, head lifted and tilted subtly sideways, legs long behind."),
+        ("画报卧姿", "仰卧高举双臂・慵懒伸展曲线", "Supine stretch on studio floor, arms overhead", "นอนหงายเหยียดแขนเหนือหัวอย่างผ่อนคลาย",
+         "Languid artistic supine floor pose lying smoothly on the back with both arms stretched gracefully overhead, ribcage gently arched, one knee bent upward and the other leg extended sleekly."),
+        ("画报卧姿", "侧卧双臂过头・极致拉长S曲线", "Side-lying arms overhead, elongated S-curve", "นอนตะแคงชูแขนเหนือหัว โชว์ส่วนโค้ง S ยาว",
+         "High-fashion sculptural side-lying pose on the studio floor, both arms sweeping smoothly above the head, waist dipping gently toward the floor and hips curving upward, legs gracefully staggered."),
+        ("画报卧姿", "仰卧双膝并拢侧倒・法式慵懒卧", "Supine pose with knees together tipped sideways", "นอนหงายพับเข่าเอียงข้างสไตล์ฝรั่งเศส",
+         "Refined editorial supine pose lying diagonally on the studio floor, both knees bent softly together and tipped gracefully to one side, one arm resting gently across the waist and the other behind the head."),
+        ("画报卧姿", "侧卧单腿高抬・手扶小腿柔韧卧", "Side-lying high leg raise holding calf", "นอนตะแคงยกขาบนขึ้นสูง มือจับน่องอ่อนช้อย",
+         "Sleek dance-editorial side-lying pose propped softly on the lower elbow while raising the top leg cleanly upward holding the ankle/calf with the top hand in a poised vertical line."),
+        ("画报卧姿", "半卧斜靠方块・修长美腿垂落", "Half-reclining across white studio cube, legs draped", "เอนกายกึ่งนอนบนกล่องสตูดิโอ ปล่อยขาเรียวยาว",
+         "Luxury fashion lookbook pose half-reclining gracefully across a minimal white studio cube/bench, torso angled back supported on one forearm, long legs draped elegantly diagonally down to the floor."),
+        ("画报卧姿", "俯卧单膝侧屈・回眸慵懒大片", "Prone looking back over shoulder, one knee bent aside", "นอนคว่ำงอเข่าออกข้าง หันมองข้ามไหล่",
+         "Captivating studio prone pose lying angled on the floor propped softly on elbows, one knee drawn gracefully out to the side, torso and head twisting smoothly back over the shoulder toward camera."),
+        ("画报卧姿", "侧卧背影曲线・单手轻撑地面", "Rear-oblique side-lying pose highlighting waist line", "นอนตะแคงมุมหลังเฉียง เน้นแนวโค้งเอวสะโพก",
+         "Sculptural artistic rear-three-quarter side-lying pose on the studio floor highlighting the smooth S-curve of spine, waist, and hip, head glancing gently back over the shoulder."),
+
+        # 撩人回眸 (10)
+        ("撩人回眸", "背身扶墙翘臀回眸・经典剪影", "Facing wall leaning forward, looking back over shoulder", "หันหน้าเข้ากำแพงมือยัน แอ่นสะโพกหันมอง",
+         "Classic fashion silhouette pose angled away from camera with both palms braced lightly against an invisible wall ahead, back smoothly arched accentuating the waist-to-hip curve, head turning crisply back over the shoulder."),
+        ("撩人回眸", "背影双手抱头・极致腰臀回望", "Back view hands behind head, alluring glance back", "ยืนหันหลังสองมือประสานท้ายทอย หันมองข้ามไหล่",
+         "Dramatic glamour rear-three-quarter standing pose with both hands lifted smoothly behind the head, hips shifted prominently to one side, looking back gracefully over the shoulder."),
+        ("撩人回眸", "俯身撑方块背影・回眸S曲线", "Leaning forearms on white cube, back arched looking back", "โน้มตัวท้าวแขนบนกล่องขาว แอ่นเอวหันมอง",
+         "Editorial rear-oblique standing pose leaning gracefully forward with forearms resting on a minimal white studio waist-high cube, spine curved smoothly and one heel lifted on tiptoe, glancing back toward camera."),
+        ("撩人回眸", "背身单手滑大腿・回头魅惑一瞬", "Back-facing pose, hand trailing down thigh, look back", "หันหลังมือลูบต้นขา หันกลับมาสบตา",
+         "Sultry runway rear three-quarter standing pose, weight shifted onto one leg creating a strong hip curve, one hand trailing delicately down the back of the thigh while glancing back over the shoulder."),
+        ("撩人回眸", "背影迈步回望・红毯拖尾感", "Walking away mid-step turning back dramatically", "ก้าวเดินหันหลังแล้วหันกลับมาอย่างสง่า",
+         "Red-carpet glamour pose captured mid-step walking slightly away, torso twisting gracefully back toward the camera with chest angled and arms poised delicately at the sides."),
+        ("撩人回眸", "侧背单膝微屈・双臂轻展回眸", "Rear three-quarter soft knee bend, arms floating back", "หันหลังเฉียงย่อเข่าเล็กน้อย กางแขนอ่อนช้อยหันมอง",
+         "Poetic fashion rear-oblique standing pose with left heel raised and knee softly angled inward, arms floating gracefully outward from the waist, head turned back in a serene profile."),
+        ("撩人回眸", "背坐方块扭身・优雅露背回眸", "Seated facing away on studio cube, twisting back", "นั่งหันหลังบนกล่องสตูดิโอ บิดตัวหันมอง",
+         "Sophisticated studio pose seated facing away on a minimal white cube with legs elegantly crossed, twisting the sculpted upper torso and shoulders smoothly back toward the camera."),
+        ("撩人回眸", "背影单手抚颈・高挑修长立姿", "Back-view slender stance, one hand touching nape", "ยืนหันหลังมือหนึ่งแตะท้ายทอย สัดส่วนสูงโปร่ง",
+         "Minimalist artistic rear-view standing pose emphasizing tall slender proportions, right hand raised softly touching the back of the neck, left hand on hip, head turned gracefully in profile."),
+        ("撩人回眸", "跪姿背影回眸・优雅曲线剪影", "Kneeling rear three-quarter look back, arched spine", "คุกเข่าหันหลังเฉียง แอ่นหลังหันมองข้ามไหล่",
+         "Graceful studio kneeling pose angled away from the camera, hips shifted gently to one side and spine smoothly arched, twisting back to glance over the shoulder with one hand resting on the thigh."),
+        ("撩人回眸", "双臂交叉背后・微俯身魅惑回眸", "Hands behind back leaning slightly, sultry over-shoulder look", "มือไพล่หลังโน้มตัวเล็กน้อย หันมองข้ามไหล่",
+         "Alluring rear three-quarter standing pose with wrists crossed lightly behind the lower back, leaning upper torso subtly forward while turning the head sharply back over the shoulder."),
+    ]
+    assert len(full_allure) == 50, f"Expected 50 full_allure, got {len(full_allure)}"
+    add_group("full_allure", "全身单人・性感魅惑", "female", full_allure)
+
+    # =========================================================================
+    # 7. 双人亲密・浪漫张力 (50 groups: duo_intimate_P001..P050) [18+ SFW-gated]
+    #    40 male+female + 10 female+female romantic/glamour duos
+    # =========================================================================
+    duo_intimate_mf = [
+        # 壁咚贴近 (10)
+        ("壁咚贴近", "经典单手壁咚・轻抬下巴对视", "Classic one-hand wall-lean, gentle chin lift", "พิงกำแพงมือเดียว เชยคางสบตาสุดโรแมนติก",
+         "Romantic dramatic anime wall-lean ('kabedon') pose: female leans gracefully back against an invisible wall tilting her head up; taller male stands very close facing her with one forearm braced beside her shoulder and his other hand gently lifting her chin."),
+        ("壁咚贴近", "双手壁咚锁围・极致压迫张力", "Two-handed wall-lean enclosing close gaze", "สองมือยันกำแพงโอบล้อม สบตาระยะประชิด",
+         "High-tension romantic wall-lean pose: female leans back lightly against an invisible wall with hands near her chest; taller male leans in closely framing her with both palms braced on the wall beside her shoulders, heads inches apart."),
+        ("壁咚贴近", "靠墙托腰贴近・单脚踮起仰望", "Against wall waist hold, female on tiptoe looking up", "พิงกำแพงโอบเอว ฝ่ายหญิงเขย่งปลายเท้าเงยหน้ามอง",
+         "Intense romantic wall pose: female leans against an invisible wall lifting one heel playfully while resting both hands on the taller male's broad chest; male leans close holding her waist tenderly."),
+        ("壁咚贴近", "靠墙环颈贴近・单腿轻抬勾腿", "Wall embrace, female arms around neck lifting one knee", "กอดชิดกำแพง ฝ่ายหญิงโอบคอและยกขาข้างหนึ่งเบาๆ",
+         "Passionate movie-poster wall embrace: taller male supports the female closely against an invisible wall holding her waist and outer thigh while she wraps both arms around his neck lifting one bent knee playfully."),
+        ("壁咚贴近", "背靠胸膛贴墙・背后亲密壁咚", "Back-against-chest wall-lean from behind", "โอบจากด้านหลังชิดกำแพง ใกล้ชิดสุดโรแมนติก",
+         "Dramatic romantic pose: female stands facing slightly away near an invisible wall while the taller male steps closely behind her, bracing one arm past her shoulder onto the wall and resting his other arm gently around her waist as she turns her head back."),
+        ("壁咚贴近", "侧身靠墙低语・手指轻绕发际", "Side wall whisper, hand tenderly grazing cheek", "กระซิบข้างหูริมกำแพง มือลูบแก้มอ่อนโยน",
+         "Tender cinematic wall pose: both stand very close side-angled near an invisible wall, taller male bending his head down near her ear while gently cupping her cheek, female leaning softly into his hand."),
+        ("壁咚贴近", "靠墙单手揽腰・另一手轻撑头侧", "Wall waist pull with forearm braced above shoulder", "มือหนึ่งโอบเอวดึงเข้าหา อีกมือยันกำแพงเหนือไหล่",
+         "Alluring romance drama pose: male leans in diagonally with one forearm braced high near the female's head and his other hand curving around her slender waist pulling her close; female arches subtly looking up."),
+        ("壁咚贴近", "靠墙反客为主・女方反壁咚男模", "Role-reversal wall-lean, female leaning in to male", "ฝ่ายหญิงเป็นฝ่ายยันกำแพงโน้มเข้าหานายแบบ",
+         "Playful bold role-reversal pose: taller male leans casually back against an invisible wall looking down amused while the slender female mannequin steps close pressing one hand past his shoulder on the wall and tugging near his collarbone."),
+        ("壁咚贴近", "靠墙拥腰贴额・闭目深情时刻", "Wall close hold, foreheads touching tenderly", "กอดเอวริมกำแพง หน้าผากชิดกันอย่างลึกซึ้ง",
+         "Deeply romantic quiet wall moment: female leans back lightly against an invisible wall, taller male steps right in front wrapping both arms around her narrow waist and resting his forehead gently against hers."),
+        ("壁咚贴近", "靠墙俯身耳语・手轻搭肩背", "Leaning close against wall, hand resting on shoulder blade", "โน้มตัวกระซิบชิดกำแพง มือวางบนแผ่นหลัง",
+         "Cinematic romance stance: male leans down closely beside the female's shoulder with one hand resting warmly behind her upper back; female tilts her head softly toward his neck with one hand resting on his forearm."),
+
+        # 坐腿依偎 (10)
+        ("坐腿依偎", "坐腿环颈依偎・方块亲密双人", "Seated sideways on lap hugging neck on studio cube", "นั่งตักข้างๆ โอบคอซบไหล่บนกล่องสตูดิโอ",
+         "Intimate romantic seated embrace on a minimal white studio cube: male sits upright on the white cube while female sits sideways across his lap, wrapping one arm lightly around his neck and resting her head close to his shoulder while he supports her waist."),
+        ("坐腿依偎", "面对面跨坐拥抱・深情对视", "Facing seated lap embrace on studio cube, close gaze", "นั่งตักหันหน้าเข้าหากัน กอดและสบตาใกล้ชิด",
+         "Deeply affectionate seated duo on a minimal white studio cube: male sits grounded with hands holding the female's waist and back; female sits facing him closely across his knees with both arms draped around his shoulders, heads angled intimately close."),
+        ("坐腿依偎", "坐腿后仰依偎・男方从后环抱", "Leaning back on seated male's chest, arms wrapped", "นั่งตักเอนหลังซบอก ฝ่ายชายกอดจากด้านหลัง",
+         "Cozy intimate seated pose on a minimal white studio cube: male sits upright wrapping both arms warmly around the female's waist; female sits nestled between his knees leaning her back and head luxuriously against his chest."),
+        ("坐腿依偎", "坐腿轻抬下巴・电影感亲密凝视", "Seated on lap, male gently lifting female's chin", "นั่งตัก ฝ่ายชายเชยคางสบตาสุดละมุน",
+         "Cinematic romance pose on a minimal white studio cube: female sits angled gracefully across the male's lap with long legs extended diagonally, resting one hand on his shoulder while he cradles her back and gently tilts her chin upward."),
+        ("坐腿依偎", "地板倚坐怀中・修长双腿交叠", "Floor seated cuddle nestled in male's lap", "นั่งพื้นซบในอ้อมอก ขาเรียวยาววางซ้อนกัน",
+         "Tender floor-seated couple pose: male sits leaning slightly back supported by one hand on the floor while female reclines sideways nestled comfortably across his lap with one arm curled over his shoulder."),
+        ("坐腿依偎", "方块侧坐相拥・女方勾腿贴近", "Close side-by-side cube sit, female draping leg over knee", "นั่งเคียงข้างบนกล่องขาว ฝ่ายหญิงพาดขาบนตักอย่างใกล้ชิด",
+         "Playful alluring seated duo side-by-side on a minimal white studio cube: female turns toward male draping one slender leg gracefully across his thigh while leaning in with hands on his shoulders, male holding her waist."),
+        ("坐腿依偎", "男坐女站俯身环颈・甜蜜俯视", "Male seated, female standing behind hugging neck", "ฝ่ายชายนั่ง ฝ่ายหญิงยืนโอบคอจากด้านหลังแนบชิด",
+         "Warm intimate pose: male sits on a minimal white studio cube tilting his head back toward her; female stands right behind leaning down closely over his shoulders wrapping both arms fondly around his chest."),
+        ("坐腿依偎", "男坐女跪靠膝・深情捧脸仰望", "Male seated, female kneeling close resting head on knee", "ฝ่ายชายนั่ง ฝ่ายหญิงคุกเข่าอิงตัก มือประคองแก้ม",
+         "Poetic dramatic studio pose: male sits leaning forward on a minimal white cube cupping the female's cheek tenderly; female kneels gracefully beside his legs resting her forearms on his thigh looking up lovingly."),
+        ("坐腿依偎", "方块双人斜躺依偎・慵懒午后", "Reclining close together across studio bench", "เอนกายซบกันบนแท่นสตูดิโออย่างผ่อนคลาย",
+         "Languid romantic editorial pose across a minimal white studio bench: male leans back comfortably propped on one elbow while female rests gracefully half-reclined along his side with her head near his shoulder."),
+        ("坐腿依偎", "坐腿优雅回眸・时尚封面双人", "Glamorous lap-sit pose, both looking toward camera", "นั่งตักหันมองกล้องคู่ สไตล์ปกนิตยสาร",
+         "High-fashion magazine cover seated duo on a minimal white cube: male sits poised holding the female securely around the waist; female perches gracefully on his lap with legs crossed sleekly and one hand resting on his collarbone."),
+
+        # 托举公主抱 (10)
+        ("托举公主抱", "经典浪漫公主抱・深情互望", "Classic romantic bridal carry, gazing closely", "อุ้มท่าเจ้าหญิงสุดโรแมนติก สบตากันอ่อนหวาน",
+         "Iconic romantic bridal carry pose: tall broad-shouldered male stands firmly carrying the slender female mannequin effortlessly in both arms — one arm under her upper back and the other under her knees — while she wraps both arms around his neck curving gracefully toward him."),
+        ("托举公主抱", "正面托腰高举・双腿环腰拥抱", "Front waist-lift embrace, legs curved closely", "อุ้มยกเอวด้านหน้า ฝ่ายหญิงโอบคอใกล้ชิด",
+         "Passionate celebratory lift embrace: male stands strong lifting the female mannequin up by the waist/hips facing him; female wraps both arms tightly around his neck tilting her head down close to his face with knees bent gracefully."),
+        ("托举公主抱", "高空单臂旋转托举・舞者大片", "High romantic dance lift, female arching gracefully", "ท่ายกตัวหมุนเต้นรำสุดสง่า ฝ่ายหญิงแอ่นตัวอ่อนช้อย",
+         "Breathtaking ballroom lift pose: taller male lifts the female mannequin gracefully up beside his chest supporting her waist; female arches smoothly with one leg extended sleekly and arms curved in an elegant dance line."),
+        ("托举公主抱", "背后抱腰悬空举起・惊喜亲密", "Playful lift from behind by waist, feet off ground", "กอดเอวยกลอยจากด้านหลังอย่างขี้เล่น",
+         "Joyful intimate couple pose: taller male wraps both arms around the female's waist from behind lifting her playfully off the floor; female bends both knees back with heels lifted, placing her hands warmly over his forearms and tilting her head back."),
+        ("托举公主抱", "单肩托抱回眸・酷飒电影感", "Playful over-shoulder carry, dynamic fashion duo", "แบกพาดไหล่สุดเท่ สไตล์โปสเตอร์หนัง",
+         "Fun dynamic editorial carry pose: athletic male stands confident supporting the slender female playfully lifted against his shoulder/chest while she braces lightly on his back looking around playfully."),
+        ("托举公主抱", "低腰深倾华尔兹・极致浪漫下腰", "Deep dramatic tango dip, arching nearly horizontal", "ท่าเต้นแทงโก้เอนตัวต่ำลึกสุดโรแมนติก",
+         "Dramatic passionate tango dip: male lunges firmly forward supporting the female deeply across his bent knee and strong arm; female arches dramatically backward with one leg stretched high and hand resting behind his neck."),
+        ("托举公主抱", "单腿勾腰贴身托举・芭蕾双人", "Close ballet waist-lift, female poised in arabesque", "ท่ายกเอวบัลเลต์คู่ ฝ่ายหญิงเหยียดขาอ่อนช้อย",
+         "Poetic ballet pas-de-deux lift: male stands grounded holding the female's waist high against his shoulder while she poses weightlessly with one knee bent forward and the other leg extended behind."),
+        ("托举公主抱", "抱坐高台贴近・双腿垂落相拥", "Female perched on tall studio cube, male standing between knees", "ฝ่ายหญิงนั่งบนกล่องสูง ฝ่ายชายยืนกอดใกล้ชิด",
+         "Intimate elevated romance pose: female perches gracefully atop a tall minimal white studio cube leaning forward with hands on the male's shoulders; taller male stands close right in front wrapping both arms around her waist."),
+        ("托举公主抱", "低托臀腰深拥・女方轻仰脖颈", "Supporting hip-lift close standing embrace", "โอบอุ้มชิดอก ฝ่ายหญิงเงยหน้าซบอย่างลึกซึ้ง",
+         "Cinematic intimate standing embrace: tall male holds the female closely lifted slightly on tiptoes with hands cradling her lower back and hips; female wraps both arms around his shoulders arching gracefully."),
+        ("托举公主抱", "旋转贴身托舞・裙摆飞扬感", "Close spinning dance hold, bodies curved tightly", "หมุนตัวเต้นรำแนบชิด ส่วนโค้งประสานกัน",
+         "Passionate spinning dance pose: male holds female tightly around the waist leaning slightly back as counterweight while she sweeps one leg off the ground in a sleek curving arc, foreheads nearly touching."),
+
+        # 缠绵相拥 (10)
+        ("缠绵相拥", "正面深情紧拥・埋首肩窝", "Deep close front embrace, head nestled into shoulder", "กอดแนบแน่นด้านหน้า ซบศีรษะลงที่ซอกคอ",
+         "Deeply emotional close standing embrace: taller male wraps both arms fully around the slender female holding her snugly against his chest, resting his chin gently near the top of her head while she buries her head softly against his shoulder."),
+        ("缠绵相拥", "背后紧抱轻吻颈侧・亲密剪影", "Close back hug, male head bowed tenderly to neck", "กอดแน่นจากด้านหลัง โน้มศีรษะชิดลำคออย่างอ่อนโยน",
+         "Intense romantic back-embrace silhouette: taller male stands flush behind the female wrapping both arms firmly around her waist and upper ribcage, bowing his head intimately against the side of her neck while she tilts her head back resting one hand behind his neck."),
+        ("缠绵相拥", "双人地板相拥侧卧・电影慢镜", "Side-lying floor embrace facing each other closely", "นอนตะแคงกอดกันบนพื้น หันหน้าเข้าหากันอย่างลึกซึ้ง",
+         "Tender cinematic floor pose: both mannequins lie comfortably on their sides facing each other closely on the studio floor, male draping one arm lovingly over the female's waist while she nestles close resting her hand on his chest."),
+        ("缠绵相拥", "男俯身环抱坐地女方・保护感", "Male kneeling behind seated female in protective hug", "ฝ่ายชายคุกเข่าโอบกอดฝ่ายหญิงจากด้านหลังอย่างอบอุ่น",
+         "Warm protective studio floor pose: female sits gracefully on the floor leaning back; male kneels closely behind wrapping both arms around her shoulders and waist, resting his head beside hers."),
+        ("缠绵相拥", "贴身环腰仰望・经典电影海报", "Close waist-pulled stance, female arching slightly back", "ดึงเอวเข้าหาแนบชิด ฝ่ายหญิงเอนตัวเล็กน้อยเงยหน้ามอง",
+         "Classic Hollywood romance poster pose: tall male pulls the slender female flush against him with one hand firmly at the small of her back; female arches subtly backward placing one hand on his chest and the other along his shoulder."),
+        ("缠绵相拥", "双人跪姿相拥・膝间贴近深情", "Kneeling close face-to-face embrace on studio floor", "คุกเข่ากอดกันต่อหน้าบนพื้นอย่างลึกซึ้ง",
+         "Intimate floor kneeling embrace: both mannequins kneel face-to-face closely on the studio floor, male holding her waist tenderly while female drapes both arms around his neck leaning into his chest."),
+        ("缠绵相拥", "单手揽腰共俯身・极近距离呼吸", "Close leaned-in embrace, heads tilted intimately", "โอบเอวโน้มตัวเข้าหากัน ระยะใกล้ชิดสุดโรแมนติก",
+         "High-chemistry editorial pose: standing very close hip-to-hip, male hooks one arm around her narrow waist and cradles the back of her head softly; female leans in resting both palms gently on his chest."),
+        ("缠绵相拥", "背靠背挽臂贴近・低头相触", "Close back-to-back stance leaning heads together", "ยืนพิงหลังแนบชิด เอียงศีรษะชนกันอย่างอ่อนหวาน",
+         "Artistic romantic silhouette standing flush back-to-back with arms linked behind, female leaning back comfortably into the taller male's broad shoulders as both turn heads softly toward each other."),
+        ("缠绵相拥", "贴身慢舞捧腰・指尖十指相扣", "Slow-dance close embrace, hand on lower back", "เต้นรำช้าแนบชิด มือโอบเอวอีกมือประสานนิ้ว",
+         "Intimate slow-dance pose: bodies aligned closely chest-to-chest, male's right arm wrapped low around the female's waist and left hand clasping hers close to his chest, heads inclined intimately together."),
+        ("缠绵相拥", "落地窗感背后相拥・长腿交叠", "Tall graceful back hug, legs delicately staggered", "กอดจากด้านหลัง ขาเรียวยาววางเหลื่อมกันสง่างาม",
+         "Sleek magazine-editorial back embrace: female stands in an elongated S-curve with one foot pointed slightly forward; taller male stands closely behind resting both hands tenderly along her waist and hip curve."),
+    ]
+    assert len(duo_intimate_mf) == 40, f"Expected 40 duo_intimate_mf, got {len(duo_intimate_mf)}"
+
+    # 亲吻前夕 (10: 6 male+female + 4 female+female glamorous romantic duos)
+    duo_intimate_kiss = [
+        ("亲吻前夕", "双手捧脸亲吻前夕・经典浪漫", "Cupping face tenderly inches before a kiss", "ประคองใบหน้าสองข้าง จังหวะก่อนจูบสุดโรแมนติก",
+         "Classic cinematic near-kiss pose: tall male stands closely in front cupping the female's face delicately in both hands and leaning down smoothly; female stands slightly on tiptoe with hands resting on his wrists, faces angled gently inches apart."),
+        ("亲吻前夕", "女方踮脚拉领・主动仰吻瞬间", "Female on tiptoe pulling male down for near-kiss", "ฝ่ายหญิงเขย่งปลายเท้าดึงตัวโน้มลงมาใกล้ชิด",
+         "Playful romantic near-kiss pose: slender female rises high on tiptoes draping both arms around the taller male's neck pulling him gently downward; male bends slightly supporting her waist, heads tilted tenderly close."),
+        ("亲吻前夕", "额头相抵轻抚下颌・极致暧昧", "Foreheads touching, thumb tracing jawline", "หน้าผากแตะกัน มือลูบแนวกรามอย่างละมุน",
+         "High-tension romantic moment: both stand inches apart with foreheads lightly touching, male raising one hand gently along her jawline while his other arm wraps securely around her waist."),
+        ("亲吻前夕", "坐姿俯身亲吻前夕・方块浪漫", "Seated near-kiss leaning tenderly across cube", "นั่งโน้มตัวเข้าหากันบนกล่องขาว จังหวะก่อนจูบ",
+         "Intimate seated near-kiss pose on a minimal white studio cube: female leans slightly back braced on one hand tilting her face upward; male leans closely over from beside her cupping her cheek softly."),
+        ("亲吻前夕", "单手揽后颈贴近・霸总深情吻", "Hand cradling back of neck, deep leaning near-kiss", "มือประคองท้ายทอยโน้มเข้าหาอย่างลึกซึ้ง",
+         "Dramatic romance-novel cover pose: tall male cradles the back of the female's neck with one hand and curves the other around her arched waist; female leans smoothly into his chest raising her head toward his."),
+        ("亲吻前夕", "华尔兹定格亲吻前夕・优雅托腰", "Ballroom dip pause inches before a kiss", "หยุดจังหวะเต้นรำเอนตัว ก่อนจูบสุดสง่างาม",
+         "Fairytale ballroom near-kiss pose: male holds the female suspended in a gentle mid-dip arching gracefully over his arm, leaning his head down closely toward hers as she drapes one arm around his shoulders."),
+        ("亲吻前夕", "双女红毯贴面・高定杂志封面", "Two female mannequins close cheek-to-cheek fashion cover", "สองนางแบบชิดแก้มกันสไตล์ปกนิตยสารไฮแฟชั่น",
+         "High-fashion avant-garde editorial duo featuring TWO slender feminine mannequins standing closely intertwined, one gently curving an arm around the other's waist while leaning heads delicately cheek-to-cheek."),
+        ("亲吻前夕", "双女轻抬下巴对视・唯美百合张力", "Two female mannequins close chin-lift gaze", "สองสาวเชยคางสบตากันระยะใกล้ชิดสุดละมุน",
+         "Poetic artistic duo featuring TWO slender feminine mannequins standing intimately close facing each other: one gently lifts the other's chin with delicate fingertips while leaning softly forward in a graceful S-curve."),
+        ("亲吻前夕", "双女坐腿环颈・高定画报大片", "Two female mannequins editorial lap embrace on cube", "สองสาวนั่งตักโอบคอสไตล์แฟชั่นนิตยสาร",
+         "Glamorous fashion lookbook duo on a minimal white studio cube featuring TWO slender feminine mannequins: one sits poised while the other perches sideways across her lap draping an arm affectionately around her neck."),
+        ("亲吻前夕", "双女背后环抱贴颈・艺术剪影", "Two female mannequins artistic close back-embrace", "สองสาวกอดจากด้านหลังซบไหล่สุดอ่อนช้อย",
+         "Sculptural fine-art duo featuring TWO slender feminine mannequins: one stands behind wrapping both arms smoothly around the other's waist and resting her head gently beside her cheek in synchronized hourglass curves."),
+    ]
+    assert len(duo_intimate_kiss) == 10, f"Expected 10 duo_intimate_kiss, got {len(duo_intimate_kiss)}"
+
+    for idx, (cat, zh, en, th, desc) in enumerate(duo_intimate_mf + duo_intimate_kiss, start=1):
+        ftype = "couple_mf" if idx <= 46 else "couple_ff"
+        num = f"P{idx:03d}"
+        entries.append({
+            "group_id": f"duo_intimate_{num}",
+            "number": num,
+            "system": "双人亲密・浪漫张力",
+            "system_en": SYSTEM_I18N["双人亲密・浪漫张力"][0],
+            "system_th": SYSTEM_I18N["双人亲密・浪漫张力"][1],
+            "category": cat,
+            "category_en": CATEGORY_I18N[cat][0],
+            "category_th": CATEGORY_I18N[cat][1],
+            "figure_type": ftype,
+            "name_zh": zh,
+            "name_en": en,
+            "name_th": th,
+            "pose_prompt": desc,
+        })
+
     # Verify uniqueness and exact count
-    assert len(entries) == 420, f"Expected 420 total groups, got {len(entries)}"
+    assert len(entries) == 520, f"Expected 520 total groups, got {len(entries)}"
     ids = [e["group_id"] for e in entries]
-    assert len(set(ids)) == 420, "Duplicate group_ids found!"
+    assert len(set(ids)) == 520, "Duplicate group_ids found!"
     zh_names = [e["name_zh"] for e in entries]
     dups = [n for n in set(zh_names) if zh_names.count(n) > 1]
     assert not dups, f"Duplicate Chinese pose names found: {dups}"

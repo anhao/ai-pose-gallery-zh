@@ -106,7 +106,7 @@ function setWidgetValue(node, name, value) {
   app.graph.setDirtyCanvas(true, true);
 }
 
-const NSFW_POSE_SYSTEMS = new Set([]);
+const NSFW_POSE_SYSTEMS = new Set(["全身单人・性感魅惑", "双人亲密・浪漫张力"]);
 const NSFW_COSTUME_CATEGORIES = new Set(["内衣・睡衣", "性感穿搭"]);
 
 function isItemNsfw(lib, item) {

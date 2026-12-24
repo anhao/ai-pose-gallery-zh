@@ -47,7 +47,7 @@ const READ_ONLY_ANNOTATIONS = {
 } as const
 
 const SERVER_INSTRUCTIONS = [
-  'AI Pose & Character Gallery provides 7,823+ curated AI art reference assets: 1,000 original 3:2 character sheets, 2,100 original multi-angle pose views (6,300 images across 3D mannequin, 1:1 manga lineart, and Depth Anything V2 maps), 3,224 realistic & anime costumes, and 1,499 CC0 portrait hairstyles.',
+  'AI Pose & Character Gallery provides 8,323+ curated AI art reference assets: 1,000 original 3:2 character sheets, 2,600 original multi-angle pose views (7,800 images across 3D mannequin, 1:1 manga lineart, and Depth Anything V2 maps; 2,100 SFW + 500 18+ glamour/intimate), 3,224 realistic & anime costumes, and 1,499 CC0 portrait hairstyles.',
   'Workflow tips:',
   '1) Call get_gallery_stats first if you need exact category, style, source, or hairstyle filter values.',
   '2) Use search_characters / search_poses / search_costumes / search_portraits (supports both Chinese and English queries). SFW safe mode is enabled by default.',
@@ -155,7 +155,7 @@ export const MCP_TOOLS: ToolDefinition[] = [
     name: 'search_poses',
     title: 'Search Multi-Angle Poses',
     description:
-      'Search 2,100 original multi-angle pose views (420 groups × 5 angles × 3 versions: 3D mannequin, 1:1 manga lineart, and Depth Anything V2 map). Every result includes model_3d_url, lineart_url, and depth_url.',
+      'Search 2,600 original multi-angle pose views (520 groups × 5 angles × 3 versions: 3D mannequin, 1:1 manga lineart, and Depth Anything V2 map). Every result includes model_3d_url, lineart_url, and depth_url. SFW safe mode is ON by default (hides 18+ Sensual Glamour & Intimate Romance systems unless include_nsfw=true).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -165,7 +165,7 @@ export const MCP_TOOLS: ToolDefinition[] = [
         },
         system: {
           type: 'string',
-          description: 'Pose system (e.g. "全身单人・日常时尚", "全身单人・曲线魅力", "上半身单人", "全身单人・男模专属", "双人互动").',
+          description: 'Pose system (e.g. "全身单人・日常时尚", "全身单人・曲线魅力", "上半身单人", "全身单人・男模专属", "双人互动", or with include_nsfw=true: "全身单人・性感魅惑", "双人亲密・浪漫张力").',
         },
         category: {
           type: 'string',

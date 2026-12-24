@@ -143,7 +143,7 @@ test('get_gallery_stats returns accurate counts across all 4 galleries', async (
   assert.equal(result.isError, undefined)
   const data = JSON.parse((result.content[0] as { type: 'text'; text: string }).text)
   assert.equal(data.totals.characters, 1000)
-  assert.equal(data.totals.poses_total, 2100)
+  assert.equal(data.totals.poses_total, 2600)
   assert.equal(data.totals.poses_sfw, 2100)
   assert.equal(data.totals.costumes_total, 3224)
   assert.equal(data.totals.portraits, 1499)
@@ -185,6 +185,12 @@ test('search_poses supports English queries and 3D / lineart / depth modes acros
   assert.ok(lineartData.total_matched > 0)
   assert.equal(lineartData.items[0].mode, 'lineart')
   assert.match(lineartData.items[0].image_url, /\/img\/lineart\/pose\/.+\.webp$/)
+
+  const nsfwRes = await callTool('search_poses', { system: '双人亲密・浪漫张力', include_nsfw: true, mode: '3d', limit: 2 })
+  const nsfwData = JSON.parse((nsfwRes.content[0] as { type: 'text'; text: string }).text)
+  assert.equal(nsfwData.sfw_filtered, false)
+  assert.equal(nsfwData.total_matched, 250)
+  assert.equal(nsfwData.items[0].is_nsfw, true)
 })
 
 test('search_costumes and search_portraits enforce SFW, filter sources, and include attribution', async () => {

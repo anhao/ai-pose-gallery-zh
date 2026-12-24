@@ -238,7 +238,7 @@ function PosesPage() {
             type="button"
             onClick={() =>
               requestUnlockNsfw(() => {
-                setLine('')
+                setLine('全身单人・性感魅惑')
                 setCategory('all')
                 setShown(60)
               })
