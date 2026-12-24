@@ -143,13 +143,12 @@ test('get_gallery_stats returns accurate counts across all 4 galleries', async (
   assert.equal(result.isError, undefined)
   const data = JSON.parse((result.content[0] as { type: 'text'; text: string }).text)
   assert.equal(data.totals.characters, 1000)
-  assert.equal(data.totals.poses_total, 2100)
-  assert.equal(data.totals.poses_sfw, 2100)
+  assert.equal(data.totals.poses_total, 1439)
   assert.equal(data.totals.costumes_total, 3224)
   assert.equal(data.totals.portraits, 1499)
   assert.equal(data.sfw_default, true)
   assert.ok(data.character_categories.length >= 13)
-  assert.ok(data.totals.costumes_sfw < data.totals.costumes_total)
+  assert.ok(data.totals.poses_sfw < data.totals.poses_total)
 })
 
 test('search_characters supports bilingual search, filters, limit clamp, and visual WebP thumbnail previews', async () => {
@@ -169,22 +168,20 @@ test('search_characters supports bilingual search, filters, limit clamp, and vis
   assert.equal((images[0] as { mimeType: string }).mimeType, 'image/webp')
 })
 
-test('search_poses supports English queries and 3D / lineart / depth modes across all 5 original systems', async () => {
-  const depthRes = await callTool('search_poses', { query: 'sitting', use_depth: true, limit: 10 })
-  const depthData = JSON.parse((depthRes.content[0] as { type: 'text'; text: string }).text)
-  assert.equal(depthData.sfw_filtered, true)
-  assert.ok(depthData.total_matched > 0)
-  assert.ok(depthData.items.every((p: any) => p.is_nsfw === false))
-  assert.match(depthData.items[0].image_url, /\/img\/depth\/pose\/.+\.webp$/)
-  assert.match(depthData.items[0].lineart_url, /\/img\/lineart\/pose\/.+\.webp$/)
-  assert.match(depthData.items[0].model_3d_url, /\/img\/pose\/.+\.webp$/)
-  assert.equal(depthData.items[0].mode, 'depth')
+test('search_poses enforces SFW by default, supports English queries and depth map mode', async () => {
+  const sfwRes = await callTool('search_poses', { query: 'sitting', use_depth: true, limit: 10 })
+  const sfwData = JSON.parse((sfwRes.content[0] as { type: 'text'; text: string }).text)
+  assert.equal(sfwData.sfw_filtered, true)
+  assert.ok(sfwData.total_matched > 0)
+  assert.ok(sfwData.items.every((p: any) => p.is_nsfw === false))
+  assert.match(sfwData.items[0].image_url, /\/img\/depth\/.+\.webp$/)
+  assert.equal(sfwData.items[0].mode, 'depth')
 
-  const lineartRes = await callTool('search_poses', { system: '双人互动', mode: 'lineart', limit: 3 })
-  const lineartData = JSON.parse((lineartRes.content[0] as { type: 'text'; text: string }).text)
-  assert.ok(lineartData.total_matched > 0)
-  assert.equal(lineartData.items[0].mode, 'lineart')
-  assert.match(lineartData.items[0].image_url, /\/img\/lineart\/pose\/.+\.webp$/)
+  const nsfwRes = await callTool('search_poses', { system: '全身单人・性感系', include_nsfw: true, limit: 2 })
+  const nsfwData = JSON.parse((nsfwRes.content[0] as { type: 'text'; text: string }).text)
+  assert.equal(nsfwData.sfw_filtered, false)
+  assert.ok(nsfwData.total_matched > 0)
+  assert.equal(nsfwData.items[0].is_nsfw, true)
 })
 
 test('search_costumes and search_portraits enforce SFW, filter sources, and include attribution', async () => {
@@ -215,12 +212,9 @@ test('get_item_detail returns full record, sibling angles, visual image block, a
   assert.equal(charData.name, '林清禾')
   assert.equal(charDetail.content.filter((c) => c.type === 'image').length, 1)
 
-  const poseDetail = await callTool('get_item_detail', { type: 'pose', id: 'full_single_P001_front', mode: 'lineart', include_image: false })
+  const poseDetail = await callTool('get_item_detail', { type: 'pose', id: 'full_single_P001_front', include_image: false })
   const poseData = JSON.parse((poseDetail.content[0] as { type: 'text'; text: string }).text)
-  assert.ok(Array.isArray(poseData.all_angles) && poseData.all_angles.length === 5)
-  assert.equal(poseData.mode, 'lineart')
-  assert.match(poseData.image_url, /\/img\/lineart\/pose\/full_single_P001_front\.webp$/)
-  assert.match(poseData.all_angles[0].lineart_url, /\/img\/lineart\/pose\//)
+  assert.ok(Array.isArray(poseData.all_angles) && poseData.all_angles.length >= 4)
   assert.equal(poseDetail.content.filter((c) => c.type === 'image').length, 0)
 
   const missing = await callTool('get_item_detail', { type: 'character', id: 'char_999999' })

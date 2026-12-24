@@ -42,8 +42,8 @@ const MCP_TOOL_DOCS: McpToolDoc[] = [
   },
   {
     name: 'search_poses',
-    desc: '检索 2,100 视角（6,300 张）自研原创姿势图，同时返回 3D人偶、1:1 线稿与 Depth 深度图链接。',
-    params: ['query', 'system', 'angle', 'mode', 'use_depth', 'include_preview'],
+    desc: '检索 1,439 张 5 视角姿势参考图，支持一键切换 Depth 深度图链接（默认 SFW 安全模式）。',
+    params: ['query', 'angle', 'use_depth', 'include_nsfw', 'include_preview'],
   },
   {
     name: 'search_costumes',
@@ -58,12 +58,12 @@ const MCP_TOOL_DOCS: McpToolDoc[] = [
   {
     name: 'get_item_detail',
     desc: '按类型与 ID 拉取单条完整详情、同组全部视角链接，并默认附带 WebP 缩略图供模型直接看图。',
-    params: ['type', 'id', 'mode', 'use_depth', 'include_image'],
+    params: ['type', 'id', 'use_depth', 'include_image'],
   },
   {
     name: 'compose_character_recipe',
     desc: '一键拼齐「角色卡 + 姿势」或「人像 + 服装 + 姿势」有序参考图 URL 与多图生图 Prompt。',
-    params: ['character_id', 'pose_id', 'pose_mode', 'use_depth', 'style_preset', 'lang', 'random'],
+    params: ['character_id', 'pose_id', 'use_depth', 'style_preset', 'lang', 'random'],
   },
   {
     name: 'build_character_sheet_prompt',

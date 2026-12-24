@@ -70,7 +70,7 @@ async function loadJson<T = Dict>(url: string): Promise<T> {
   }
 }
 
-const I18N_DATA_VERSION = '20261224-pose-v2'
+const I18N_DATA_VERSION = '20261224-legacy'
 
 async function loadResources(lang: Lang): Promise<Pick<State, 'ui' | 'data'>> {
   if (lang === 'zh') return { ui: {}, data: EMPTY }

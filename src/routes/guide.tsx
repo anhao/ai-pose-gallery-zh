@@ -33,9 +33,9 @@ function GuidePage() {
 
         <div className="rounded-2xl bg-background p-4">
           <Badge>{t('3. 姿势 + 附图')}</Badge>
-          <h3 className="mt-2 text-sm font-semibold">{t('动作姿势库 (2,100)')}</h3>
+          <h3 className="mt-2 text-sm font-semibold">{t('动作姿势库 (1,439)')}</h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            {t('420 组自研原创 5 视角姿势，每视角均提供 3D 球关节人偶、1:1 漫画线稿与 Depth 深度图三版本（共 6,300 张），结合云端 API 或本地 ComfyUI 一键生成角色立绘。')}
+            {t('挑选 5 视角 3D 素体白模或深度图（Depth），结合云端 API 或本地 ComfyUI 一键生成角色立绘。')}
           </p>
         </div>
       </Section>
@@ -50,7 +50,7 @@ function GuidePage() {
           </p>
           <p>
             <strong className="text-foreground">{t('2. NSFW（18+）敏感内容提示：')}</strong>
-            {t('动作姿势库已全面升级为 100% 自研无敏感安全人偶；服装图库中仍包含部分内衣/性感穿搭参考，系统默认开启「安全模式 (SFW)」屏蔽上述分类，')}
+            {t('图库中包含部分成人向 3D 素体姿势（全身单人・性感系、双人缠绵）与内衣/性感穿搭参考，旨在服务绘画与动作设计练习。系统默认开启「安全模式 (SFW)」屏蔽上述分类，')}
             <strong className="text-rose-600 dark:text-rose-400">{t('未满 18 周岁的未成年人严禁关闭安全模式或访问相关内容')}</strong>{t('。')}
           </p>
           <p>
@@ -64,12 +64,10 @@ function GuidePage() {
       <Section title={t('数据来源与版权说明')} className="@lg/section:grid-cols-1">
         <div className="space-y-2.5 rounded-2xl bg-background p-4 text-xs leading-relaxed text-muted-foreground">
           <p>
-            <strong className="text-foreground">{t('• 本项目自研原创资产：')}</strong>
-            {t('1,000 张角色设定卡与 420 组 / 2,100 视角（6,300 张 3D 球关节人偶 + 1:1 漫画线稿 + Depth Anything V2 深度图）动作姿势库均为本项目独立原创生成，拥有完整自有版权，免费供个人学习与 AI 绘画创作参考。')}
-          </p>
-          <p>
             <strong className="text-foreground">{t('• 原作者版权归属：')}</strong>
-            {tn('本仓库现实服装（{costume}）、动漫服装与人像（{portrait}）参考图与原始元数据源自原作者 {author} 公开站点，著作权归原作者所有。本仓库仅为中文本地化翻译整理与前端工程学习存档，不对原始图片主张任何所有权。', {
+            {tn('本仓库原有姿势（{pose}、{depth}）、现实服装（{costume}）、人像（{portrait}）参考图与原始元数据源自原作者 {author} 公开站点，著作权归原作者所有。本仓库仅为中文本地化翻译整理与前端工程学习存档，不对原始图片主张任何所有权。', {
+              pose: <code>ai-pose-gallery.pages.dev</code>,
+              depth: <code>ai-pose-depth-gallery.pages.dev</code>,
               costume: <code>ai-costume-gallery.pages.dev</code>,
               portrait: <code>ai-portrait-gallery.pages.dev</code>,
               author: <strong className="text-foreground">ギア（@giaaibusi）</strong>,

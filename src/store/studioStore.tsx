@@ -19,7 +19,7 @@ import { useComfyConnection, type ComfyConnectionState } from './useComfyConnect
 import { idbRead, idbWrite } from '@/lib/idbStorage'
 import { parseParameterWorkflow, workflowIdentity } from '@/lib/comfyWorkflowParameters'
 import { durableImage, snapshotGeneration } from '@/lib/generationSnapshot'
-import { getPoseMode, recipeBackup } from '@/lib/recipeImages'
+import { recipeBackup } from '@/lib/recipeImages'
 import { randomSlot, type RandomScope, type ReferencePools, type ReferenceSlot } from '@/lib/randomRecipe'
 import {
   buildRecipePrompt,
@@ -42,7 +42,6 @@ import type {
   ImageProviderId,
   PortraitItem,
   PoseItem,
-  PoseRenderMode,
   PixAiParams,
   ProviderEndpointConfig,
   QwenParams,
@@ -60,8 +59,7 @@ function sanitizePersistedPose(pose: PoseItem | null | undefined): PoseItem | nu
   if (!pose) return null
   if (pose.source === 'upload') return pose
   const thumb = (pose.缩略图 || '').replace(/^\/+/, '')
-  // 旧版第三方姿势缩略图路径为 thumbs/full_*.jpg 等，升级为自研 thumbs/pose/*.webp 后自动清理旧缓存项
-  if (!thumb.startsWith('thumbs/pose/')) return null
+  if (thumb.startsWith('thumbs/pose/')) return null
   return pose
 }
 
@@ -81,9 +79,6 @@ interface StudioContextValue {
   safeMode: boolean
   toggleSafeMode: () => void
   requestUnlockNsfw: (onUnlocked?: () => void) => void
-  poseRenderMode: PoseRenderMode
-  setPoseRenderMode: (mode: PoseRenderMode) => void
-  cycleRecipePoseMode: () => void
   poseDepthMode: boolean
   setPoseDepthMode: (val: boolean) => void
   toggleRecipePoseDepth: () => void
@@ -185,10 +180,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   })
   const [ageGateOpen, setAgeGateOpen] = useState(false)
   const pendingUnlockCbRef = useRef<(() => void) | null>(null)
-  const [poseRenderMode, setPoseRenderModeState] = useState<PoseRenderMode>(() => getPoseMode(recipe.pose))
-  const poseDepthMode = poseRenderMode === 'depth'
-  const randomContext = useRef({ recipe, safeMode, poseRenderMode })
-  useEffect(() => { randomContext.current = { recipe, safeMode, poseRenderMode } }, [recipe, safeMode, poseRenderMode])
+  const [poseDepthMode, setPoseDepthModeState] = useState<boolean>(() => Boolean(recipe.pose?.useDepth))
+  const randomContext = useRef({ recipe, safeMode, poseDepthMode })
+  useEffect(() => { randomContext.current = { recipe, safeMode, poseDepthMode } }, [recipe, safeMode, poseDepthMode])
 
   // 提升到根部 Provider 的生成状态，路由切换不会卸载或中断
   const [customPrompt, setCustomPrompt] = useState<string | null>(null)
@@ -227,8 +221,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       if (!active) return
       if (savedRecipe) {
         const cleanPose = sanitizePersistedPose(savedRecipe.pose)
-        if (cleanPose) {
-          setPoseRenderModeState(getPoseMode(cleanPose))
+        if (cleanPose?.useDepth !== undefined) {
+          setPoseDepthModeState(Boolean(cleanPose.useDepth))
         }
         setRecipe({
           mode: savedRecipe.mode === 'character' ? 'character' : 'mix',
@@ -311,36 +305,18 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const setCostume = (costume: CostumeItem | null) => setRecipe((r) => ({ ...r, costume }))
   const setPose = (pose: PoseItem | null) => setRecipe((r) => ({ ...r, pose }))
 
-  const setPoseRenderMode = (mode: PoseRenderMode) => {
-    setPoseRenderModeState(mode)
+  const setPoseDepthMode = (val: boolean) => {
+    setPoseDepthModeState(val)
     setRecipe((r) => {
-      if (!r.pose || r.pose.source === 'upload') return r
-      const current = getPoseMode(r.pose)
-      if (current === mode && Boolean(r.pose.useDepth) === (mode === 'depth')) return r
-      return { ...r, pose: { ...r.pose, poseMode: mode, useDepth: mode === 'depth' } }
+      if (!r.pose || r.pose.source === 'upload' || Boolean(r.pose.useDepth) === val) return r
+      return { ...r, pose: { ...r.pose, useDepth: val } }
     })
   }
 
-  const cycleRecipePoseMode = () => {
-    const order: PoseRenderMode[] = ['3d', 'lineart', 'depth']
-    const current = getPoseMode(recipe.pose, poseRenderMode)
-    const next = order[(order.indexOf(current) + 1) % order.length]
-    setPoseRenderMode(next)
-    const msg =
-      next === '3d'
-        ? t('已切换姿势图为：3D 球关节人偶')
-        : next === 'lineart'
-          ? t('已切换姿势图为：1:1 漫画线稿')
-          : t('已切换姿势图为：深度图 (Depth)')
-    toast.success(msg)
-  }
-
-  const setPoseDepthMode = (val: boolean) => {
-    setPoseRenderMode(val ? 'depth' : '3d')
-  }
-
   const toggleRecipePoseDepth = () => {
-    cycleRecipePoseMode()
+    const next = !(recipe.pose?.useDepth ?? poseDepthMode)
+    setPoseDepthMode(next)
+    toast.success(next ? t('已切换姿势图为：深度图 (Depth)') : t('已切换姿势图为：素体白模'))
   }
 
   const setRecipeMode = (mode: 'mix' | 'character') => {
@@ -374,11 +350,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     toast.success(remove ? t('已移除服装') : t('已选服装：{name}', { name: costumeName(item) }))
   }
   const togglePose = (item: PoseItem) => {
-    const mode: PoseRenderMode = item.source === 'upload' ? '3d' : getPoseMode(item, poseRenderMode)
-    const remove = recipe.pose?.id === item.id && getPoseMode(recipe.pose) === mode
-    setRecipe((r) => ({ ...r, pose: remove ? null : { ...item, poseMode: mode, useDepth: mode === 'depth' } }))
-    const modeTag = mode === 'depth' ? t(' · 深度图') : mode === 'lineart' ? t(' · 线稿') : ''
-    toast.success(remove ? t('已移除姿势') : t('已选姿势：{name}（{angle}）', { name: poseName(item), angle: `${term(item.角度)}${modeTag}` }))
+    const useDepth = item.source === 'upload' ? false : (item.useDepth ?? poseDepthMode)
+    const remove = recipe.pose?.id === item.id && Boolean(recipe.pose?.useDepth) === useDepth
+    setRecipe((r) => ({ ...r, pose: remove ? null : { ...item, useDepth } }))
+    toast.success(remove ? t('已移除姿势') : t('已选姿势：{name}（{angle}）', { name: poseName(item), angle: `${term(item.角度)}${useDepth ? t(' · 深度图') : ''}` }))
   }
 
   const addExtraImage = (item: { name: string; url: string }) => {
@@ -455,7 +430,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         ? costumePool[Math.floor(Math.random() * costumePool.length)]
         : prev.costume,
       pose: posePool.length
-        ? { ...posePool[Math.floor(Math.random() * posePool.length)], poseMode: poseRenderMode, useDepth: poseRenderMode === 'depth' }
+        ? { ...posePool[Math.floor(Math.random() * posePool.length)], useDepth: poseDepthMode }
         : prev.pose,
     }))
     toast.success(safeMode ? t('已随机抽取一套角色配方（安全模式）') : t('已随机抽取一套角色配方'))
@@ -471,7 +446,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       ...pools,
       costumes: (pools.costumes || []).filter((item) => !current.safeMode || !isNsfwCostume(item)),
       poses: (pools.poses || []).filter((item) => !current.safeMode || !isNsfwPose(item)),
-    }, current.poseRenderMode)
+    }, current.poseDepthMode)
     if (!next) {
       toast.info(scope === 'similar' ? t('没有其他同类素材，可切到“全部”再试') : t('没有其他可用素材'))
       return
@@ -727,9 +702,6 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         safeMode,
         toggleSafeMode,
         requestUnlockNsfw,
-        poseRenderMode,
-        setPoseRenderMode,
-        cycleRecipePoseMode,
         poseDepthMode,
         setPoseDepthMode,
         toggleRecipePoseDepth,
@@ -789,7 +761,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                 {t('关闭「安全模式 (SFW)」后，图库将显示包含成人向艺术参考的敏感分类：')}
               </span>
               <span className="block rounded-lg bg-muted p-2.5 text-xs text-foreground">
-                • {tn('{lib}：内衣・睡衣（199 套）、性感穿搭（140 套）', { lib: <strong>{t('服装穿搭库')}</strong> })}
+                • {tn('{lib}：全身单人・性感系（399 张）、双人缠绵（275 张）', { lib: <strong>{t('动作姿势库')}</strong> })}
+                <br />• {tn('{lib}：内衣・睡衣（199 套）、性感穿搭（140 套）', { lib: <strong>{t('服装穿搭库')}</strong> })}
               </span>
               <span className="block text-xs">
                 <strong>{t('免责声明')}</strong>{t('：')}

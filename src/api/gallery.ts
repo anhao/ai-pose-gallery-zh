@@ -1,18 +1,17 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { CharacterCardItem, CostumeItem, PortraitItem, PoseGroup, PoseItem } from '@/types/gallery'
 
-export const ANGLES = ['正面', '斜侧', '侧面', '俯视', '仰视'] as const
-export const DATA_VERSION = '20261224-pose-v2'
+export const ANGLES = ['正面', '俯视', '仰视', '侧面', '斜侧'] as const
+export const DATA_VERSION = '20261224-legacy'
 
 export const PREFERRED_POSE_LINE_ORDER = [
-  '全身单人・日常时尚',
-  '全身单人・曲线魅力',
+  '全身单人・标准系',
   '上半身单人',
-  '全身单人・男模专属',
-  '双人互动',
+  '全身单人・性感系',
+  '双人缠绵',
 ] as const
 
-export const NSFW_POSE_SYSTEMS = new Set<string>([])
+export const NSFW_POSE_SYSTEMS = new Set(['全身单人・性感系', '双人缠绵'])
 export const NSFW_COSTUME_CATEGORIES = new Set(['内衣・睡衣', '性感穿搭'])
 
 export function isNsfwPoseSystem(system: string): boolean {

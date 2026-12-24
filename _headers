@@ -4,7 +4,7 @@
 /thumbs/*
   Cache-Control: public, max-age=31536000, immutable
 
-# 数据文件随版本更新，每次校验 ETag 避免老缓存指向已替换图片
+# 数据文件每次校验 ETag，避免缓存指向已切换的图片路径
 /data/*
   Cache-Control: public, max-age=0, must-revalidate
 
