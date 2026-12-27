@@ -17,7 +17,7 @@
 
 ## 워크플로
 
-`src/workflows/qwen_image_edit_2509_3img.api.json`(API 형식이며 바로 `POST /prompt` 로 보낼 수 있고, 합성 스튜디오의 '.json 내보내기'로도 받을 수 있습니다).
+`src/workflows/qwen_image_edit_2509_3img.api.json`(API 형식이라 바로 `POST /prompt` 로 보낼 수 있습니다. 합성 스튜디오의 '.json 내보내기'로도 받을 수 있습니다).
 
 - `UNETLoader → LoraLoaderModelOnly(Lightning) → ModelSamplingAuraFlow(shift=3) → CFGNorm → KSampler(4스텝, cfg=1, euler/simple)` 구성으로 공식 템플릿과 같습니다.
 - 세 이미지를 모두 `TextEncodeQwenImageEditPlus` 에 넣습니다(시각 언어 이해, 프롬프트에서 '图1/图2/图3'으로 지칭).
