@@ -1,0 +1,176 @@
+{
+  "PoseGalleryNode": {
+    "display_name": "AI 포즈 참고 이미지 (Pose Gallery)",
+    "description": "포즈 라이브러리에서 참고 이미지를 골라 이미지와 프롬프트로 출력합니다.",
+    "inputs": {
+      "image_id": {
+        "name": "이미지 ID"
+      },
+      "resize_mode": {
+        "name": "크기 조정 방식",
+        "tooltip": "原图尺寸 = 원본 크기 / 指定尺寸（居中裁剪） = 지정 크기(가운데 자르기) / 指定尺寸（留白填充） = 지정 크기(여백 채우기)"
+      },
+      "width": {
+        "name": "너비"
+      },
+      "height": {
+        "name": "높이"
+      },
+      "flip_horizontal": {
+        "name": "좌우 반전"
+      },
+      "use_depth": {
+        "name": "뎁스 맵 사용",
+        "tooltip": "켜면 마네킹 대신 뎁스 맵을 출력합니다. ControlNet Depth에 바로 연결할 수 있습니다."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "포즈 이미지"
+      },
+      "1": {
+        "name": "이미지 ID"
+      },
+      "2": {
+        "name": "포즈 프롬프트"
+      }
+    }
+  },
+  "CostumeGalleryNode": {
+    "display_name": "AI 의상 참고 이미지 (Costume Gallery)",
+    "description": "의상 라이브러리에서 의상과 시점을 골라 이미지와 중국어·영어 프롬프트로 출력합니다.",
+    "inputs": {
+      "image_id": {
+        "name": "이미지 ID"
+      },
+      "resize_mode": {
+        "name": "크기 조정 방식",
+        "tooltip": "原图尺寸 = 원본 크기 / 指定尺寸（居中裁剪） = 지정 크기(가운데 자르기) / 指定尺寸（留白填充） = 지정 크기(여백 채우기)"
+      },
+      "width": {
+        "name": "너비"
+      },
+      "height": {
+        "name": "높이"
+      },
+      "flip_horizontal": {
+        "name": "좌우 반전"
+      },
+      "costume_view": {
+        "name": "의상 시점",
+        "tooltip": "front = 정면 / diag = 비스듬한 측면 / side = 측면 / back = 후면. 여러 시점이 있는 의상에만 적용됩니다."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "의상 이미지"
+      },
+      "1": {
+        "name": "이미지 ID"
+      },
+      "2": {
+        "name": "중국어 의상 설명"
+      },
+      "3": {
+        "name": "영어 의상 프롬프트"
+      }
+    }
+  },
+  "PortraitGalleryNode": {
+    "display_name": "AI 인물 참고 이미지 (Portrait Gallery)",
+    "description": "인물 라이브러리에서 참고 이미지를 골라 이미지와 헤어스타일 설명으로 출력합니다.",
+    "inputs": {
+      "image_id": {
+        "name": "이미지 ID"
+      },
+      "resize_mode": {
+        "name": "크기 조정 방식",
+        "tooltip": "原图尺寸 = 원본 크기 / 指定尺寸（居中裁剪） = 지정 크기(가운데 자르기) / 指定尺寸（留白填充） = 지정 크기(여백 채우기)"
+      },
+      "width": {
+        "name": "너비"
+      },
+      "height": {
+        "name": "높이"
+      },
+      "flip_horizontal": {
+        "name": "좌우 반전"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "인물 이미지"
+      },
+      "1": {
+        "name": "이미지 ID"
+      },
+      "2": {
+        "name": "헤어스타일 설명"
+      }
+    }
+  },
+  "CharacterRecipeNode": {
+    "display_name": "AI 캐릭터 합성 레시피 (3-in-1 Recipe)",
+    "description": "인물, 의상, 포즈 이미지와 3-in-1 콜라주, 자동으로 조립한 중국어·영어 프롬프트를 함께 출력합니다.",
+    "inputs": {
+      "portrait_id": {
+        "name": "인물 ID"
+      },
+      "costume_id": {
+        "name": "의상 ID"
+      },
+      "pose_id": {
+        "name": "포즈 ID"
+      },
+      "style_preset": {
+        "name": "화풍 프리셋",
+        "tooltip": "高清日系动漫 = 고화질 일본 애니메이션 / 写实摄影人像 = 실사 인물 사진 / 韩系半厚涂插画 = 한국풍 반무테 일러스트 / 干净角色设定图 = 깔끔한 캐릭터 설정화"
+      },
+      "extra_prompt": {
+        "name": "추가 프롬프트",
+        "tooltip": "선택 사항입니다. 예: 은빛 눈동자, 교실 창가의 역광, 바람에 흩날리는 머리카락"
+      },
+      "resize_mode": {
+        "name": "크기 조정 방식",
+        "tooltip": "原图尺寸 = 원본 크기 / 指定尺寸（居中裁剪） = 지정 크기(가운데 자르기) / 指定尺寸（留白填充） = 지정 크기(여백 채우기)"
+      },
+      "width": {
+        "name": "너비"
+      },
+      "height": {
+        "name": "높이"
+      },
+      "flip_pose_horizontal": {
+        "name": "포즈 좌우 반전"
+      },
+      "use_depth": {
+        "name": "뎁스 맵 사용",
+        "tooltip": "켜면 마네킹 대신 뎁스 맵을 출력합니다. ControlNet Depth에 바로 연결할 수 있습니다."
+      },
+      "costume_view": {
+        "name": "의상 시점",
+        "tooltip": "front = 정면 / diag = 비스듬한 측면 / side = 측면 / back = 후면. 여러 시점이 있는 의상에만 적용됩니다."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "인물 이미지"
+      },
+      "1": {
+        "name": "의상 이미지"
+      },
+      "2": {
+        "name": "포즈 이미지"
+      },
+      "3": {
+        "name": "3-in-1 콜라주"
+      },
+      "4": {
+        "name": "중국어 합성 프롬프트"
+      },
+      "5": {
+        "name": "영어 합성 프롬프트"
+      }
+    }
+  }
+}

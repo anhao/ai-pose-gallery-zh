@@ -86,7 +86,7 @@
 - **「我的角色卡」本地历史 + 一键送去合成台摆姿势**：生成结果自动存入浏览器 IndexedDB，点击即可载入 `/studio` 角色卡模式继续换姿势出图。
 
 ### 3. ComfyUI 原生自定义节点插件（`comfyui_plugin/`）
-将本仓库克隆到 `ComfyUI/custom_nodes/ai-pose-gallery-zh` 后，ComfyUI 画布右键菜单 **「AI角色三合一参考图集」** 下自动提供 4 个节点：
+将本仓库克隆到 `ComfyUI/custom_nodes/ai-pose-gallery-zh` 后，ComfyUI 画布右键菜单 **「AI角色三合一参考图集」** 下自动提供 4 个节点（ComfyUI 界面语言设为韩文时，节点名称与选图器显示韩文，其余语言显示中文）：
 - **AI 姿势参考图 (`PoseGalleryNode`)**：输出 `姿势图 (IMAGE)`、`图片ID`、`姿势提示词`（支持 `use_depth` 开关一键切换输出素体白模或深度图）
 - **AI 服装参考图 (`CostumeGalleryNode`)**：输出 `服装图 (IMAGE)`、`图片ID`、`中文服装描述`、`英文服装Prompt`
 - **AI 人像参考图 (`PortraitGalleryNode`)**：输出 `人像图 (IMAGE)`、`图片ID`、`人像发型描述`
@@ -310,6 +310,7 @@ git clone --depth 1 https://github.com/anhao/ai-pose-gallery-zh.git
 │   └── translations.csv                         # 日⇄中翻译对照表
 ├── thumbs/                 # 缩略图目录（姿势根目录 + depth/ + costume/ + portrait/ + character/）
 ├── img/                    # 高清原图目录（姿势根目录 + depth/ + costume/ + portrait/ + character/）
+├── locales/ko/             # ComfyUI 节点韩文翻译（ComfyUI 官方自定义节点 i18n 格式）
 ├── scripts/
 │   ├── generate_characters.py # 原创角色卡批量生成、WebP 压缩与索引构建脚本（支持断点续传）
 │   ├── download.py         # 四站并发下载器（支持 DATASET=all|pose|depth|costume|portrait）
