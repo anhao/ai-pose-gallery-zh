@@ -60,7 +60,7 @@ export const Route = createFileRoute('/character-studio')({
 })
 
 const MY_SHEETS_IDB_KEY = 'pose_atlas_my_character_sheets_v1'
-const SUPPORTED_PROVIDERS: CharacterSheetProviderId[] = ['gpt', 'gemini', 'qwen', 'doubao']
+const SUPPORTED_PROVIDERS: CharacterSheetProviderId[] = ['gpt', 'gemini', 'qwen', 'doubao', 'modelscope']
 
 interface RefImageItem {
   id: string

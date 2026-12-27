@@ -75,6 +75,7 @@ import type {
   GptParams,
   ImagePassMode,
   ImageProviderId,
+  ModelScopeParams,
   QwenParams,
   PixAiParams,
 } from '@/types/gallery'
@@ -85,7 +86,7 @@ export const Route = createFileRoute('/studio')({
   component: StudioPage,
 })
 
-const PROVIDER_LIST: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'pixai', 'comfyui']
+const PROVIDER_LIST: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'modelscope', 'pixai', 'comfyui']
 
 function StudioPage() {
   const {
@@ -117,6 +118,7 @@ function StudioPage() {
     updateGeminiParams,
     updateQwenParams,
     updateDoubaoParams,
+    updateModelScopeParams,
     updateComfyUiParams,
     randomizeRecipe,
     randomizeSlot,
@@ -1168,6 +1170,33 @@ function StudioPage() {
               {showAdvanced && <>
                 {providerCfg.model !== PIXAI_FLASH_MODEL ? <Field label={t('负向提示词')}><Textarea value={apiConfig.pixaiParams.negativePrompt} onChange={(e) => updatePixAiParams({ negativePrompt: e.target.value })} /></Field> : <p className="text-xs text-muted-foreground">{t('Flash 不使用负向提示词。')}</p>}
                 <Field label={t('Seed（留空为随机）')}><Input type="number" step="1" value={apiConfig.pixaiParams.seed ?? ''} onChange={(e) => updatePixAiParams({ seed: e.target.value === '' ? undefined : Number(e.target.value) })} /></Field>
+              </>}
+            </>}
+
+            {activeProvider === 'modelscope' && <>
+              <Field label={t('输出尺寸 (size)')}>
+                <Select value={apiConfig.modelscopeParams.size} onValueChange={(value) => updateModelScopeParams({ size: value as ModelScopeParams['size'] })}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1328x1328">1328x1328（1:1）</SelectItem>
+                    <SelectItem value="1584x1056">1584x1056（3:2）</SelectItem>
+                    <SelectItem value="1056x1584">1056x1584（2:3）</SelectItem>
+                    <SelectItem value="1472x1140">1472x1140（4:3）</SelectItem>
+                    <SelectItem value="1140x1472">1140x1472（3:4）</SelectItem>
+                    <SelectItem value="1664x928">1664x928（16:9）</SelectItem>
+                    <SelectItem value="928x1664">928x1664（9:16）</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              {showAdvanced && <>
+                <Field label={t('生成数量 (n)')} hint={t('每次任务返回的图片数量')}>
+                  <Select value={String(apiConfig.modelscopeParams.n || 1)} onValueChange={(value) => updateModelScopeParams({ n: Number(value) })}>
+                    <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                    <SelectContent>{[1, 2, 3, 4].map((value) => <SelectItem key={value} value={String(value)}>{value}</SelectItem>)}</SelectContent>
+                  </Select>
+                </Field>
+                <Field label={t('负向提示词')}><Textarea value={apiConfig.modelscopeParams.negativePrompt} onChange={(e) => updateModelScopeParams({ negativePrompt: e.target.value })} /></Field>
+                <Field label={t('Seed（留空为随机）')}><Input type="number" step="1" value={apiConfig.modelscopeParams.seed ?? ''} onChange={(e) => updateModelScopeParams({ seed: e.target.value === '' ? undefined : Number(e.target.value) })} /></Field>
               </>}
             </>}
 
