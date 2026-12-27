@@ -109,7 +109,7 @@ export interface RecipeState {
   extraImages?: ExtraReferenceImage[]
 }
 
-export type ImageProviderId = 'gemini' | 'gpt' | 'qwen' | 'doubao' | 'comfyui' | 'pixai'
+export type ImageProviderId = 'gemini' | 'gpt' | 'qwen' | 'doubao' | 'modelscope' | 'comfyui' | 'pixai'
 
 export interface ProviderEndpointConfig {
   baseUrl: string
@@ -174,6 +174,16 @@ export interface DoubaoParams {
   responseFormat: 'b64_json' | 'url'
 }
 
+export interface ModelScopeParams {
+  /** 输出尺寸，ModelScope 要求 WxH 格式（如 1328x1328） */
+  size: '1664x928' | '1472x1140' | '1328x1328' | '1140x1472' | '928x1664' | '1584x1056' | '1056x1584'
+  /** 单次生成数量 1-4 */
+  n: number
+  /** 随机种子（留空随机） */
+  seed?: number
+  negativePrompt: string
+}
+
 export interface PixAiParams {
   aspectRatio: '1:1' | '2:3' | '3:2' | '3:4' | '4:3' | '3:5' | '5:3' | '9:16' | '16:9' | '1:3' | '3:1'
   size: '1k' | '1.5k'
@@ -193,6 +203,7 @@ export interface ApiConfig {
   geminiParams: GeminiParams
   qwenParams: QwenParams
   doubaoParams: DoubaoParams
+  modelscopeParams: ModelScopeParams
   pixaiParams: PixAiParams
   comfyuiParams: ComfyUiParams
 }

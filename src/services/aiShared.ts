@@ -1,7 +1,7 @@
 // 纯数据 / 纯函数 / 错误类型：不发起任何网络请求。
 // 入口 chunk（main.tsx → studioStore / AppHeader / AppSidebar / RecipeDock）只需要这些符号，
 // 与 aiGenerator.ts 的网络实现分离后，首屏不再打包全部 provider 客户端。
-import type { ExtraReferenceImage, ImageProviderId, PixAiParams, RecipeState } from '@/types/gallery'
+import type { ExtraReferenceImage, ImageProviderId, ModelScopeParams, PixAiParams, RecipeState } from '@/types/gallery'
 import { poseImagePath, referenceImageUrl } from '@/lib/recipeImages'
 import qwen2509ThreeImageWorkflow from '@/workflows/qwen_image_edit_2509_3img.api.json'
 
@@ -16,6 +16,10 @@ export const PIXAI_BASE_URL = 'https://api.pixai.art'
 
 export const DEFAULT_PIXAI_PARAMS: PixAiParams = { aspectRatio: '3:4', size: '1k', mode: 'default', negativePrompt: '' }
 
+export const MODELSCOPE_BASE_URL = 'https://api-inference.modelscope.cn'
+
+export const DEFAULT_MODELSCOPE_PARAMS: ModelScopeParams = { size: '1328x1328', n: 1, negativePrompt: '' }
+
 
 export interface PixAiTaskHandle {
   provider: 'pixai'
@@ -24,6 +28,14 @@ export interface PixAiTaskHandle {
   model: string
   submittedAt: number
   useProxy: boolean
+}
+
+export interface ModelScopeTaskHandle {
+  provider: 'modelscope'
+  taskId: string
+  baseUrl: string
+  model: string
+  submittedAt: number
 }
 
 export class PixAiRejectedError extends Error {}
@@ -112,6 +124,22 @@ export const PROVIDER_META: Record<
       { value: 'doubao-seedream-4-0-250828', label: 'doubao-seedream-4-0-250828' },
       { value: 'doubao-seededit-3-0-i2i-250628', label: 'doubao-seededit-3-0-i2i-250628' },
       { value: 'custom', label: '自定义模型 ID / Endpoint' },
+    ],
+  },
+  modelscope: {
+    id: 'modelscope',
+    name: 'ModelScope 魔搭社区',
+    shortName: 'ModelScope',
+    defaultBaseUrl: MODELSCOPE_BASE_URL,
+    docUrl: 'https://modelscope.cn/docs/model-service/API-Inference/intro',
+    models: [
+      { value: 'Qwen/Qwen-Image-Edit-2509', label: 'Qwen/Qwen-Image-Edit-2509' },
+      { value: 'Qwen/Qwen-Image-Edit-2511', label: 'Qwen/Qwen-Image-Edit-2511' },
+      { value: 'Qwen/Qwen-Image-2.1-Turbo', label: 'Qwen/Qwen-Image-2.1-Turbo' },
+      { value: 'Qwen/Qwen-Image-2.1', label: 'Qwen/Qwen-Image-2.1' },
+      { value: 'Qwen/Qwen-Image', label: 'Qwen/Qwen-Image' },
+      { value: 'MiniMax/MiniMax-H3-Image', label: 'MiniMax/MiniMax-H3-Image' },
+      { value: 'custom', label: '自定义模型 ID（如 Wan 系列等）' },
     ],
   },
   pixai: {
