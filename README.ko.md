@@ -73,11 +73,11 @@
 - **페이지를 옮겨도 계속되는 백그라운드 생성 & IndexedDB 기록**: 페이지를 전환해도 진행 중인 생성 요청이 끊기지 않습니다. 결과는 `localStorage` 용량 제한을 피해 브라우저 IndexedDB에 자동 저장됩니다. 기록에서 프롬프트를 재사용하거나 원본을 다운로드할 수 있습니다.
 - **일괄 생성**: 프롬프트 아래에서 1, 2, 4, 8장 중 선택합니다. 모든 이미지는 시작 시점의 참고 이미지, 프롬프트, 매개변수를 사용하며 차례로 제출되고 각각 저장됩니다. 현재 이미지가 끝난 뒤 남은 작업을 일시 중지하거나 취소할 수 있고, 실패하면 해당 이미지를 직접 재시도한 뒤 이어갈 수 있습니다. 페이지를 새로 고치면 아직 제출하지 않은 큐는 비워지며, 확인 대기 중인 PixAI와 ComfyUI 작업은 기존 복구 절차를 따릅니다.
 
-> 로컬 ComfyUI 3장 합성(Qwen Image Edit 2509)의 모델 목록, 워크플로 설명, 로컬 실행 방법은 [docs/comfyui-local.md](docs/comfyui-local.md)(중국어)를 참고하세요.
+> 로컬 ComfyUI 3장 합성(Qwen Image Edit 2509)의 모델 목록, 워크플로 설명, 로컬 실행 방법은 [docs/comfyui-local.ko.md](docs/comfyui-local.ko.md)를 참고하세요.
 
-> API를 가져온 뒤 동적으로 생기는 고급 매개변수, 설정집 참고 이미지 업로드, 선택적 표시 선언은 [ComfyUI 워크플로 고급 매개변수](docs/comfyui-workflow-parameters.md)(중국어)를 참고하세요.
+> API를 가져온 뒤 동적으로 생기는 고급 매개변수, 설정집 참고 이미지 업로드, 선택적 표시 선언은 [ComfyUI 워크플로 고급 매개변수](docs/comfyui-workflow-parameters.ko.md)를 참고하세요.
 
-> WebSocket 실시간 진행률, HTTP 폴백, 새로 고침 후 복구는 [ComfyUI 작업 연결과 복구](docs/comfyui-task-tracking.md)(중국어)를 참고하세요.
+> WebSocket 실시간 진행률, HTTP 폴백, 새로 고침 후 복구는 [ComfyUI 작업 연결과 복구](docs/comfyui-task-tracking.ko.md)를 참고하세요.
 
 ### 2.5 캐릭터 카드 제작 스튜디오(`/character-studio`) `NEW`
 - **전문 캐릭터 설정 카드 레이아웃 4종**: 의상 세트 참고 카드(`3:2`, 왼쪽 3면도 + 오른쪽 투명 마네킹 의상 분해와 5색 컬러 칩), 흰 배경 6컷(`16:9`, 텍스트 없음), 회색 스튜디오 4컷(`3:2`, 텍스트 없음), 클래식 설정표(`4:3`, 캐릭터 프로필 + 신장 비율 3면도 + 디테일 패널).

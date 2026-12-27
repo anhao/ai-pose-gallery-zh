@@ -1,5 +1,7 @@
 # 本地 ComfyUI 三图合成（Qwen Image Edit 2509）
 
+**中文** | [한국어](comfyui-local.ko.md)
+
 人像（图1：脸与身份）+ 服装（图2：款式、材质、颜色）+ 姿势（图3：动作与构图）→ 一张合成人物图。
 
 ## 所需模型（ComfyUI 官方 Comfy-Org/Qwen-Image_ComfyUI 仓库）
