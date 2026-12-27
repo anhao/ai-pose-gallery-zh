@@ -7,7 +7,7 @@
 // - 两个自定义请求头不在官方 CORS 白名单内，浏览器直连会被拦截，因此始终经本站 /api/proxy 转发
 import type { ApiConfig, ImageProviderId, ModelScopeParams, RecipeState } from '@/types/gallery'
 import { poseImagePath } from '@/lib/recipeImages'
-import { effectiveRecipe, loadImage, MODELSCOPE_BASE_URL } from './aiShared'
+import { effectiveRecipe, loadImage, MODELSCOPE_BASE_URL, stitchRecipeCanvas } from './aiShared'
 import type { GenerationProgress, ModelScopeTaskHandle } from './aiShared'
 export { DEFAULT_MODELSCOPE_PARAMS, MODELSCOPE_BASE_URL } from './aiShared'
 export type { ModelScopeTaskHandle } from './aiShared'
@@ -18,6 +18,28 @@ const REQUEST_TIMEOUT_MS = 30000
 const POLL_INTERVAL_MS = 2500
 /** 总等待上限（与 PixAI 一致，10 分钟） */
 const MAX_WAIT_MS = 10 * 60 * 1000
+
+/**
+ * 魔搭上已知的纯文生图（T2I）模型：这类模型会静默忽略 image_url 参考图
+ * （提交不报错，但生成结果完全由提示词脑补，实测会凭"三视图"文案画出错误的拼贴版式）。
+ * 自定义模型 ID 不在拦截范围，交给接口自行判断。
+ */
+const KNOWN_T2I_MODELS = new Set([
+  'Qwen/Qwen-Image-2.1-Turbo',
+  'Qwen/Qwen-Image-2.1',
+  'Qwen/Qwen-Image',
+  'MiniMax/MiniMax-H3-Image',
+])
+
+export function assertModelSupportsReferences(model: string, imageUrls: readonly string[]): void {
+  if (!imageUrls.length) return
+  const id = model.trim()
+  if (!id || /edit|seededit/i.test(id)) return
+  if (!KNOWN_T2I_MODELS.has(id)) return
+  throw new Error(
+    `[ModelScope] ${id} 是文生图模型，会静默忽略参考图（凭提示词脑补出错误结果）。请改用 Edit 类模型（如 Qwen/Qwen-Image-Edit-2509），或清空参考图仅做文生图。`
+  )
+}
 
 export function modelScopeBaseUrl(value = ''): string {
   return (value.trim() || MODELSCOPE_BASE_URL).replace(/\/+$/, '')
@@ -149,6 +171,7 @@ export async function runModelScopeTask(params: {
   const { apiKey, signal, onProgress, model, prompt } = params
   const baseUrl = modelScopeBaseUrl(params.baseUrl)
   const payload = modelScopePayload(prompt, params.params || {}, params.imageUrls, model)
+  assertModelSupportsReferences(payload.model as string, params.imageUrls)
   onProgress?.({ stage: 'queue', message: '正在提交 ModelScope 任务…' })
   // 创建任务不可幂等重试：失败时直接抛错，避免重复扣量。
   const submitted = await request(baseUrl, '/v1/images/generations', apiKey, {
@@ -234,6 +257,11 @@ export async function generateWithModelScope(params: {
   for (const [index, item] of sources.entries()) {
     onProgress?.({ stage: 'upload', message: `正在处理参考图 ${index + 1}/${sources.length}（${item.label}）…` })
     imageUrls.push(await toModelScopeDataUrl(item, signal))
+  }
+  // 与 GPT / Gemini / Qwen / Doubao 一致：可选附带 Canvas 三合一拼图（追加在末尾）
+  if (config.sendStitchedSheet) {
+    onProgress?.({ stage: 'upload', message: '正在合成参考拼图…' })
+    imageUrls.push(await toModelScopeDataUrl({ label: '参考拼图', src: await stitchRecipeCanvas(params.recipe) }, signal))
   }
   const result = await runModelScopeTask({
     baseUrl: modelScopeBaseUrl(pCfg.baseUrl),

@@ -134,6 +134,7 @@ export const PROVIDER_META: Record<
     docUrl: 'https://modelscope.cn/docs/model-service/API-Inference/intro',
     models: [
       { value: 'Qwen/Qwen-Image-Edit-2509', label: 'Qwen/Qwen-Image-Edit-2509' },
+      { value: 'Qwen/Qwen-Image-Edit-2511', label: 'Qwen/Qwen-Image-Edit-2511' },
       { value: 'Qwen/Qwen-Image-2.1-Turbo', label: 'Qwen/Qwen-Image-2.1-Turbo' },
       { value: 'Qwen/Qwen-Image-2.1', label: 'Qwen/Qwen-Image-2.1' },
       { value: 'Qwen/Qwen-Image', label: 'Qwen/Qwen-Image' },
