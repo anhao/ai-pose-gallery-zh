@@ -36,7 +36,7 @@ declare module '@tanstack/react-router' {
   }
 }
 
-// 默认中文无需等待；选择了英文 / 泰文时先加载对应文案再渲染
+// 默认中文无需等待；选择了英文 / 泰文 / 韩文时先加载对应文案再渲染
 void initI18n().finally(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
