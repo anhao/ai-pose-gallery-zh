@@ -1,4 +1,5 @@
 import { generateWithPixAi, type PreparedPixAiGeneration } from './pixai'
+import { generateWithModelScope, modelScopeBaseUrl, runModelScopeTask } from './modelscope'
 import type { ApiConfig, ImageProviderId, RecipeState } from '@/types/gallery'
 import { resolveGptSize } from '@/lib/gptImageSizes'
 import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
@@ -883,6 +884,7 @@ export async function generateCharacterImage(params: {
   }
 
   if (provider === 'pixai') return generateWithPixAi(params)
+  if (provider === 'modelscope') return generateWithModelScope(params)
 
   const active = effectiveRecipe(recipe)
   const rawSources = [
@@ -1217,7 +1219,7 @@ export async function generateCharacterImage(params: {
   return { imageUrl, modelUsed: model, providerUsed: provider }
 }
 
-export type CharacterSheetProviderId = 'gpt' | 'gemini' | 'qwen' | 'doubao'
+export type CharacterSheetProviderId = 'gpt' | 'gemini' | 'qwen' | 'doubao' | 'modelscope'
 
 export interface GenerateCharacterSheetParams {
   provider: CharacterSheetProviderId
@@ -1472,6 +1474,22 @@ export async function generateCharacterSheetImage(
       config.useProxy
     )
     json = await res.json()
+  } else if (provider === 'modelscope') {
+    // ModelScope 异步任务：提交后轮询取图。参考图统一转 Base64 Data URL 直传
+    // （服务端拉取公网 URL 在国内不可靠，data URL 由请求体直传且支持上传的本地图）。
+    const imageUrls: string[] = []
+    for (const ref of referenceUrls) {
+      imageUrls.push(await srcToPngDataUrl(ref))
+    }
+    const size = aspectRatio === '16:9' ? '1664x928' : aspectRatio === '4:3' ? '1472x1140' : '1584x1056'
+    return await runModelScopeTask({
+      baseUrl: modelScopeBaseUrl(baseUrl),
+      apiKey,
+      model,
+      prompt,
+      imageUrls,
+      params: { size },
+    })
   } else {
     const db = config.doubaoParams
     let endpoint = baseUrl

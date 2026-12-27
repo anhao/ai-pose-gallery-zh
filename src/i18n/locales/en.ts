@@ -773,6 +773,23 @@ const dict: Record<string, string> = {
   "生成的角色卡会自动保存在本地浏览器中，随时可一键送去合成台配姿势。": "Generated character sheets are saved locally in your browser and can be sent to Studio with one click.",
   "未命名角色": "Untitled Character",
   "删除角色卡": "Delete character card",
+  "ModelScope 魔搭社区": "ModelScope",
+  "自定义模型 ID（如 Wan 系列等）": "Custom model ID (e.g. Wan series)",
+  "异步任务模式：提交后自动轮询（Turbo 模型约 10~30 秒）。参考图合成请使用 Edit 类模型（如 Qwen/Qwen-Image-Edit-2509）；参考图自动转 Base64 直传，上传的本地图片也可使用。自定义请求头不在官方 CORS 白名单内，请求将始终通过本站代理转发。": "Async task mode: submits then polls automatically (~10–30s for Turbo models). Reference-image composition requires an Edit model (e.g. Qwen/Qwen-Image-Edit-2509); references are converted to Base64 and sent inline, so locally uploaded images work too. The custom headers are not in the official CORS allowlist, so requests are always forwarded through the site proxy.",
+  "默认关闭（浏览器直连）；切换到阿里云百炼 (Qwen)、火山方舟 (Doubao)、ModelScope 或 PixAI 时会自动开启。仅支持白名单域名（可通过服务端环境变量 PROXY_ALLOWED_ORIGINS 扩展）": "Off by default (direct browser connection); automatically enabled when switching to Alibaba Cloud Bailian (Qwen), Volcengine Ark (Doubao), ModelScope, or PixAI. Only allowlisted domains are supported (extend via the server env var PROXY_ALLOWED_ORIGINS).",
+  "ModelScope 要求 WxH 格式；若所选模型不支持该尺寸会返回接口错误": "ModelScope requires the WxH format; the API returns an error if the selected model does not support the size",
+  "生成数量 (n)": "Number of images (n)",
+  "每次任务返回的图片数量": "Images returned per task",
+  "正在提交 ModelScope 任务…": "Submitting ModelScope task…",
+  "ModelScope 任务已提交，排队中…": "ModelScope task submitted; queuing…",
+  "ModelScope 排队中…": "Queuing on ModelScope…",
+  "ModelScope 生成中…": "Generating on ModelScope…",
+  "ModelScope 生成完成，正在获取图片…": "ModelScope finished; fetching image…",
+  "ModelScope 状态查询暂时失败，正在重试…": "ModelScope status check failed; retrying…",
+  "[ModelScope] 请先在接口配置中填写 ModelScope API Key（ms-xxxx）": "[ModelScope] Please set your ModelScope API Key (ms-xxxx) in the API settings first",
+  "[ModelScope] 请先选择或填写有效的模型 ID": "[ModelScope] Please select or enter a valid model ID first",
+  "[ModelScope] 提示词不能为空": "[ModelScope] Prompt cannot be empty",
+  "[ModelScope] 请先在左侧配方中选择至少 1 张参考图（人像/服装/姿势，或角色卡+姿势）": "[ModelScope] Select at least one reference image first (portrait/costume/pose, or character card + pose)",
 }
 
 export default dict

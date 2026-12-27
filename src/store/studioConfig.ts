@@ -1,10 +1,12 @@
-import type { ApiConfig, ImageProviderId } from '@/types/gallery'
-import { PROVIDER_META, DEFAULT_COMFY_PRESET, COMFYUI_WORKFLOW_TEMPLATES, DEFAULT_PIXAI_PARAMS, PIXAI_MODEL, PIXAI_MODELS } from '@/services/aiShared'
+import type { ApiConfig, ImageProviderId, ModelScopeParams } from '@/types/gallery'
+import { PROVIDER_META, DEFAULT_COMFY_PRESET, COMFYUI_WORKFLOW_TEMPLATES, DEFAULT_MODELSCOPE_PARAMS, DEFAULT_PIXAI_PARAMS, PIXAI_MODEL, PIXAI_MODELS } from '@/services/aiShared'
 
 const COMFY_CONFIG_VERSION = 3
 
+const MODELSCOPE_SIZES: ModelScopeParams['size'][] = ['1664x928', '1472x1140', '1328x1328', '1140x1472', '928x1664', '1584x1056', '1056x1584']
+
 export const shouldEnableProxyByDefault = (provider?: ImageProviderId) =>
-  provider === 'qwen' || provider === 'doubao' || provider === 'pixai'
+  provider === 'qwen' || provider === 'doubao' || provider === 'modelscope' || provider === 'pixai'
 
 export const DEFAULT_API_CONFIG: ApiConfig = {
   activeProvider: 'gemini',
@@ -36,6 +38,12 @@ export const DEFAULT_API_CONFIG: ApiConfig = {
       baseUrl: PROVIDER_META.doubao.defaultBaseUrl,
       apiKey: '',
       model: PROVIDER_META.doubao.models[0].value,
+      customModel: '',
+    },
+    modelscope: {
+      baseUrl: PROVIDER_META.modelscope.defaultBaseUrl,
+      apiKey: '',
+      model: PROVIDER_META.modelscope.models[0].value,
       customModel: '',
     },
     comfyui: {
@@ -73,6 +81,7 @@ export const DEFAULT_API_CONFIG: ApiConfig = {
     watermark: false,
     responseFormat: 'b64_json',
   },
+  modelscopeParams: { ...DEFAULT_MODELSCOPE_PARAMS },
   comfyuiParams: {
     workflowPreset: DEFAULT_COMFY_PRESET,
     workflowJson: JSON.stringify(COMFYUI_WORKFLOW_TEMPLATES[DEFAULT_COMFY_PRESET].workflow, null, 2),
@@ -133,6 +142,14 @@ export function mergeStoredConfig(raw: unknown): ApiConfig {
       gpt: { ...DEFAULT_API_CONFIG.providers.gpt, ...obj.providers?.gpt },
       qwen: { ...DEFAULT_API_CONFIG.providers.qwen, ...obj.providers?.qwen },
       doubao: { ...DEFAULT_API_CONFIG.providers.doubao, ...obj.providers?.doubao },
+      modelscope: {
+        ...DEFAULT_API_CONFIG.providers.modelscope,
+        ...obj.providers?.modelscope,
+        baseUrl: DEFAULT_API_CONFIG.providers.modelscope.baseUrl,
+        model: PROVIDER_META.modelscope.models.some((m) => m.value === obj.providers?.modelscope?.model)
+          ? obj.providers!.modelscope.model
+          : PROVIDER_META.modelscope.models[0].value,
+      },
       pixai: { ...DEFAULT_API_CONFIG.providers.pixai, ...obj.providers?.pixai, model: PIXAI_MODELS.some((entry) => entry.value === obj.providers?.pixai?.model) ? obj.providers!.pixai.model : PIXAI_MODEL, customModel: '' },
       comfyui: comfy.provider,
     },
@@ -140,6 +157,13 @@ export function mergeStoredConfig(raw: unknown): ApiConfig {
     geminiParams: { ...DEFAULT_API_CONFIG.geminiParams, ...obj.geminiParams },
     qwenParams: { ...DEFAULT_API_CONFIG.qwenParams, ...obj.qwenParams },
     doubaoParams: { ...DEFAULT_API_CONFIG.doubaoParams, ...obj.doubaoParams },
+    modelscopeParams: {
+      ...DEFAULT_MODELSCOPE_PARAMS,
+      ...obj.modelscopeParams,
+      ...(MODELSCOPE_SIZES.includes(obj.modelscopeParams?.size as ModelScopeParams['size'])
+        ? {}
+        : { size: DEFAULT_MODELSCOPE_PARAMS.size }),
+    },
     pixaiParams: { ...DEFAULT_PIXAI_PARAMS, ...obj.pixaiParams, mode: obj.providers?.pixai?.model !== '2050048243034896798' && ['default', 'pro', 'ultra'].includes(obj.pixaiParams?.mode || '') ? obj.pixaiParams!.mode : 'default' },
     comfyuiParams: comfy.params,
   }
