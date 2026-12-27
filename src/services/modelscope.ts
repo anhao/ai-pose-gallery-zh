@@ -3,7 +3,9 @@
 // - 提交：POST {base}/v1/images/generations + 请求头 X-ModelScope-Async-Mode: true → { task_id }
 // - 轮询：GET {base}/v1/tasks/{task_id} + 请求头 X-ModelScope-Task-Type: image_generation
 //   → { task_status: 'PENDING' | 'RUNNING' | 'SUCCEED' | 'FAILED', output_images?: string[] }
-// - 参考图参数名为 image_url（公网可访问 URL 数组）；size 为 WxH 格式；错误体形如 { errors: { message } }
+// - 参考图参数名必须是 image_url（数组；实测同时接受公网 URL 与 Base64 data URL，
+//   写成 image 会被静默忽略——同一模型对照实测：image_url 输出遵循参考图，image 输出纯文生图）；
+//   size 为 WxH 格式；错误体形如 { errors: { message } }
 // - 两个自定义请求头不在官方 CORS 白名单内，浏览器直连会被拦截，因此始终经本站 /api/proxy 转发
 import type { ApiConfig, ImageProviderId, ModelScopeParams, RecipeState } from '@/types/gallery'
 import { poseImagePath } from '@/lib/recipeImages'
@@ -18,34 +20,14 @@ const REQUEST_TIMEOUT_MS = 30000
 const POLL_INTERVAL_MS = 2500
 /** 总等待上限（与 PixAI 一致，10 分钟） */
 const MAX_WAIT_MS = 10 * 60 * 1000
-
-/**
- * 魔搭上已知的纯文生图（T2I）模型：这类模型会静默忽略 image_url 参考图
- * （提交不报错，但生成结果完全由提示词脑补，实测会凭"三视图"文案画出错误的拼贴版式）。
- * 自定义模型 ID 不在拦截范围，交给接口自行判断。
- */
-const KNOWN_T2I_MODELS = new Set([
-  'Qwen/Qwen-Image-2.1-Turbo',
-  'Qwen/Qwen-Image-2.1',
-  'Qwen/Qwen-Image',
-  'MiniMax/MiniMax-H3-Image',
-])
-
-export function assertModelSupportsReferences(model: string, imageUrls: readonly string[]): void {
-  if (!imageUrls.length) return
-  const id = model.trim()
-  if (!id || /edit|seededit/i.test(id)) return
-  if (!KNOWN_T2I_MODELS.has(id)) return
-  throw new Error(
-    `[ModelScope] ${id} 是文生图模型，会静默忽略参考图（凭提示词脑补出错误结果）。请改用 Edit 类模型（如 Qwen/Qwen-Image-Edit-2509），或清空参考图仅做文生图。`
-  )
-}
+/** 参考图上限（接口报错原文：image_url count N exceeds maximum limit of 4） */
+export const MODELSCOPE_MAX_REFERENCE_IMAGES = 4
 
 export function modelScopeBaseUrl(value = ''): string {
   return (value.trim() || MODELSCOPE_BASE_URL).replace(/\/+$/, '')
 }
 
-/** 组装生图请求体；参考图必须为公网可访问 URL，data:/blob: 无法被服务端拉取 */
+/** 组装生图请求体（参考图在调用前已统一转为 Base64 data URL） */
 export function modelScopePayload(
   prompt: string,
   params: Partial<ModelScopeParams>,
@@ -54,6 +36,12 @@ export function modelScopePayload(
 ): Record<string, unknown> {
   if (!model.trim()) throw new Error('[ModelScope] 请先选择或填写有效的模型 ID')
   if (!prompt.trim()) throw new Error('[ModelScope] 提示词不能为空')
+  // 接口硬上限（实测报错 "image_url count 6 exceeds maximum limit of 4"）
+  if (imageUrls.length > MODELSCOPE_MAX_REFERENCE_IMAGES) {
+    throw new Error(
+      `[ModelScope] 参考图最多 ${MODELSCOPE_MAX_REFERENCE_IMAGES} 张（接口上限）：请减少附加参考图，或关闭「附带参考拼图」`
+    )
+  }
   const payload: Record<string, unknown> = { model: model.trim(), prompt }
   if (imageUrls.length) payload.image_url = imageUrls
   if (params.size) payload.size = params.size
@@ -171,7 +159,6 @@ export async function runModelScopeTask(params: {
   const { apiKey, signal, onProgress, model, prompt } = params
   const baseUrl = modelScopeBaseUrl(params.baseUrl)
   const payload = modelScopePayload(prompt, params.params || {}, params.imageUrls, model)
-  assertModelSupportsReferences(payload.model as string, params.imageUrls)
   onProgress?.({ stage: 'queue', message: '正在提交 ModelScope 任务…' })
   // 创建任务不可幂等重试：失败时直接抛错，避免重复扣量。
   const submitted = await request(baseUrl, '/v1/images/generations', apiKey, {
