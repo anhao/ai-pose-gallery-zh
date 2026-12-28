@@ -18,6 +18,11 @@ export interface ProxyEnv {
  */
 const DEFAULT_ALLOWED_ORIGINS = [
   'https://dashscope.aliyuncs.com', // 阿里云百炼 / Qwen
+  'https://token-plan.cn-beijing.maas.aliyuncs.com', // 阿里云 Token Plan（sk-sp- key 专属域名）
+  'https://dashscope-intl.aliyuncs.com', // 阿里云百炼（新加坡）
+  'https://dashscope-us.aliyuncs.com', // 阿里云百炼（美国）
+  'https://cn-hongkong.dashscope.aliyuncs.com', // 阿里云百炼（中国香港）
+  'https://coding.dashscope.aliyuncs.com', // 阿里云 Coding Plan
   'https://ark.cn-beijing.volces.com', // 火山方舟 / Doubao
   'https://generativelanguage.googleapis.com', // Google Gemini
   'https://api.openai.com', // OpenAI
