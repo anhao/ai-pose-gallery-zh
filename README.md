@@ -160,18 +160,21 @@ claude mcp add --transport http ai-pose-gallery https://ai-pose-gallery.anhao.ap
 
 #### 4) WorkBuddy
 
-在侧边栏 **插件 / 连接器 → MCP 服务器 → 配置 MCP** 中添加，或写入 `~/.workbuddy/mcp.json`（项目级为 `.workbuddy/mcp.json`）：
+在侧边栏 **连接器 → 自定义连接器** 的 mcp.json 编辑器中添加，或写入 `~/.workbuddy/mcp.json`（项目级为 `.workbuddy/mcp.json`）：
 
 ```json
 {
   "mcpServers": {
     "ai-pose-gallery": {
-      "type": "streamableHttp",
+      "type": "http",
       "url": "https://ai-pose-gallery.anhao.app/mcp"
     }
   }
 }
 ```
+
+> **注意**：`type` 必须写 `http`（Streamable HTTP 端点）。WorkBuddy 不识别 `streamableHttp` 写法，写错时该条目会被静默忽略，连接器列表里不显示也不报错。
+> 直接编辑 `~/.workbuddy/mcp.json` 后，需要**彻底退出并重启 WorkBuddy**（或在面板编辑器中保存一次）才会重新读取配置；出现条目后点「信任」启用。
 
 #### 5) Cursor / Windsurf / Cherry Studio / Claude Desktop / 通用客户端
 
