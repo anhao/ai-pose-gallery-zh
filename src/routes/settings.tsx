@@ -8,7 +8,7 @@ import {
   ScanSearchIcon,
   SparklesIcon,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from '@/lib/notifications'
 import { Field, Section } from '@/components/common/FormSection'
 import { PageHeader } from '@/components/common/PageHeader'
@@ -17,8 +17,9 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { detectComfyUi, PROVIDER_META } from '@/services/aiGenerator'
+import { subscribeGeminiWebBridge, type GeminiWebBridgeState } from '@/services/geminiWebBridge'
 import { useStudio } from '@/store/studioStore'
-import type { ImagePassMode, ImageProviderId } from '@/types/gallery'
+import type { GeminiParams, ImagePassMode, ImageProviderId } from '@/types/gallery'
 import { ComfyConnectionStatus } from '@/components/studio/ComfyConnectionStatus'
 import { COMFY_CONNECTION_LABELS } from '@/store/useComfyConnection'
 import { t } from '@/i18n'
@@ -31,9 +32,11 @@ export const Route = createFileRoute('/settings')({
 const PROVIDER_ORDER: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'pixai', 'comfyui']
 
 function SettingsPage() {
-  const { apiConfig, updateApiConfig, updateProviderConfig, comfyConnection } = useStudio()
+  const { apiConfig, updateApiConfig, updateProviderConfig, updateGeminiParams, comfyConnection } = useStudio()
   const [showKey, setShowKey] = useState(false)
   const [testingComfy, setTestingComfy] = useState(false)
+  const [geminiBridge, setGeminiBridge] = useState<GeminiWebBridgeState>({ available: false })
+  useEffect(() => subscribeGeminiWebBridge(setGeminiBridge), [])
 
   const pid = apiConfig.activeProvider
   const meta = PROVIDER_META[pid]
@@ -75,6 +78,8 @@ function SettingsPage() {
         {PROVIDER_ORDER.map((id) => {
           const itemMeta = PROVIDER_META[id]
           const isActive = pid === id
+          const isWebBridge =
+            id === 'gemini' && apiConfig.geminiParams.endpointMode === 'web_bridge'
           const hasKey =
             id === 'comfyui'
               ? Boolean(apiConfig.providers.comfyui.baseUrl.trim())
@@ -90,13 +95,41 @@ function SettingsPage() {
                   : 'border-border/60 bg-card hover:bg-muted/40'
               }`}
             >
-              <span className="min-w-0"><span className="block truncate text-sm">{t(itemMeta.name)}</span><span className="block text-xs font-normal text-muted-foreground">{id === 'comfyui' ? t(COMFY_CONNECTION_LABELS[comfyConnection.status]) : hasKey ? t('已配置') : t('未配置 Key')}</span></span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm">{t(itemMeta.name)}</span>
+                <span className="block text-xs font-normal text-muted-foreground">
+                  {id === 'comfyui'
+                    ? t(COMFY_CONNECTION_LABELS[comfyConnection.status])
+                    : isWebBridge
+                      ? geminiBridge.available
+                        ? t('网页版插件已连接')
+                        : t('网页版插件')
+                      : hasKey
+                        ? t('已配置')
+                        : t('未配置 Key')}
+                </span>
+              </span>
               <span
                 aria-hidden="true"
                 className={`size-2 shrink-0 rounded-full ${
-                  id === 'comfyui' && comfyConnection.status === 'connected' ? 'bg-emerald-500' : hasKey ? 'bg-amber-500' : 'bg-muted-foreground/30'
+                  (id === 'comfyui' && comfyConnection.status === 'connected') ||
+                  (isWebBridge && geminiBridge.available)
+                    ? 'bg-emerald-500'
+                    : hasKey || isWebBridge
+                      ? 'bg-amber-500'
+                      : 'bg-muted-foreground/30'
                 }`}
-                title={id === 'comfyui' ? t(COMFY_CONNECTION_LABELS[comfyConnection.status]) : hasKey ? t('已配置，尚未检测') : t('未配置 Key')}
+                title={
+                  id === 'comfyui'
+                    ? t(COMFY_CONNECTION_LABELS[comfyConnection.status])
+                    : isWebBridge
+                      ? geminiBridge.available
+                        ? t('网页版插件已连接')
+                        : t('未检测到 Gemini 插件')
+                      : hasKey
+                        ? t('已配置，尚未检测')
+                        : t('未配置 Key')
+                }
               />
             </button>
           )
@@ -110,7 +143,14 @@ function SettingsPage() {
         title={t('{name} 连接配置', { name: t(meta.name) })}
         actions={
           <div className="flex items-center gap-1.5">
-            {pid === 'comfyui' && (
+            {pid === 'gemini' && apiConfig.geminiParams.endpointMode === 'web_bridge' && (
+        <p className="text-sm text-muted-foreground">
+          {geminiBridge.available
+            ? t('已连接 Gemini Web Bridge 插件（v{version}），生成时将自动打开网页版 Gemini、上传参考图并回传结果，无需 API Key。', { version: geminiBridge.version || '1.0.0' })
+            : t('未检测到浏览器插件。请在 Chrome/Edge 扩展页加载仓库中的 gemini_web_extension 目录并刷新页面。')}
+        </p>
+      )}
+      {pid === 'comfyui' && (
               <>
                 <Button variant="outline" size="sm" onClick={handleDetectComfy} disabled={testingComfy}>
                   <ScanSearchIcon className="size-3.5" />
@@ -141,6 +181,26 @@ function SettingsPage() {
           </div>
         }
       >
+        {pid === 'gemini' && (
+          <Field label={t('Gemini 接入方式')}>
+            <Select
+              value={apiConfig.geminiParams.endpointMode}
+              onValueChange={(v) =>
+                updateGeminiParams({ endpointMode: v as GeminiParams['endpointMode'] })
+              }
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="native">Native (:generateContent)</SelectItem>
+                <SelectItem value="openai_chat">OpenAI Chat (/v1/chat/completions)</SelectItem>
+                <SelectItem value="web_bridge">{t('网页版 Gemini（浏览器插件，免 Key）')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
+
         <Field
           label={pid === 'comfyui' ? t('ComfyUI 地址 (Base URL)') : 'Base URL'}
           hint={
@@ -213,6 +273,13 @@ function SettingsPage() {
         )}
       </Section>
 
+      {pid === 'gemini' && apiConfig.geminiParams.endpointMode === 'web_bridge' && (
+        <p className="text-sm text-muted-foreground">
+          {geminiBridge.available
+            ? t('已连接 Gemini Web Bridge 插件（v{version}），生成时将自动打开网页版 Gemini、上传参考图并回传结果，无需 API Key。', { version: geminiBridge.version || '1.0.0' })
+            : t('未检测到浏览器插件。请在 Chrome/Edge 扩展页加载仓库中的 gemini_web_extension 目录并刷新页面。')}
+        </p>
+      )}
       {pid === 'comfyui' && (
         <p className="text-sm text-muted-foreground">{t('模型由工作流决定。请返回合成台导入工作流，并设置人像、服装和姿势节点。')}</p>
       )}

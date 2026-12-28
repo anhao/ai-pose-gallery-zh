@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "AI Pose Gallery - Gemini Web Bridge",
+  "version": "1.0.0",
+  "description": "将 AI 角色参考图库工作台的参考图与提示词自动发送到网页版 Gemini (gemini.google.com) 生成图片，并将结果自动回传到工作台历史记录。",
+  "permissions": ["tabs", "storage", "scripting"],
+  "host_permissions": [
+    "https://gemini.google.com/*",
+    "https://*.googleusercontent.com/*",
+    "https://ai-pose-gallery.anhao.app/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://ai-pose-gallery.anhao.app/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": ["content-gallery.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["content-gemini.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Gemini Web Bridge"
+  }
+}

@@ -773,6 +773,21 @@ const dict: Record<string, string> = {
   "生成的角色卡会自动保存在本地浏览器中，随时可一键送去合成台配姿势。": "Generated character sheets are saved locally in your browser and can be sent to Studio with one click.",
   "未命名角色": "Untitled Character",
   "删除角色卡": "Delete character card",
+  "Gemini 接入方式": "Gemini Mode",
+  "网页版 Gemini（浏览器插件，免 Key）": "Gemini Web (Browser Extension, No Key)",
+  "Gemini 插件已连接": "Gemini Extension Connected",
+  "未检测到 Gemini 插件": "Gemini Extension Not Detected",
+  "网页版插件": "Web Extension",
+  "网页版插件已连接": "Web Extension Connected",
+  "已连接 Gemini Web Bridge 插件（v{version}），生成时将自动打开网页版 Gemini、上传参考图并回传结果，无需 API Key。": "Connected to Gemini Web Bridge (v{version}). Generation will automatically open Gemini Web, upload references, and return the image without an API Key.",
+  "未检测到浏览器插件。请在 Chrome/Edge 扩展页加载仓库中的 gemini_web_extension 目录并刷新页面。": "Browser extension not detected. Load the gemini_web_extension folder in Chrome/Edge extensions and refresh this page.",
+  "Gemini 网页版插件模式仅支持在浏览器环境中调用": "Gemini Web extension mode is only supported in a browser environment",
+  "未检测到 Gemini Web Bridge 浏览器插件。请先在 Chrome / Edge 的扩展管理页加载项目根目录下的 gemini_web_extension 文件夹，然后刷新本页面。": "Gemini Web Bridge extension not detected. Load the gemini_web_extension folder in Chrome/Edge extensions and refresh this page.",
+  "正在唤醒 Gemini 网页版插件…": "Waking up Gemini Web Bridge extension...",
+  "已取消 Gemini 网页版生成": "Cancelled Gemini Web generation",
+  "正在通过网页版 Gemini 生成…": "Generating via Gemini Web...",
+  "Gemini 网页版未返回图片": "Gemini Web did not return an image",
+  "等待 Gemini 网页版回传超时，请检查 Gemini 标签页状态后重试": "Timed out waiting for Gemini Web response. Check the Gemini tab and try again.",
 }
 
 export default dict

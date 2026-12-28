@@ -51,6 +51,7 @@ import {
   generateCharacterSheetImage,
   PROVIDER_META,
 } from '@/services/aiGenerator'
+import { subscribeGeminiWebBridge, type GeminiWebBridgeState } from '@/services/geminiWebBridge'
 import { useStudio } from '@/store/studioStore'
 import type { CharacterCardItem } from '@/types/gallery'
 
@@ -192,7 +193,15 @@ function CharacterStudioPage() {
 
   const providerCfg = apiConfig.providers[provider]
   const providerMeta = PROVIDER_META[provider]
-  const activeModel = providerCfg.model === 'custom' ? providerCfg.customModel.trim() : providerCfg.model
+  const isGeminiWebBridge =
+    provider === 'gemini' && apiConfig.geminiParams.endpointMode === 'web_bridge'
+  const [geminiBridge, setGeminiBridge] = useState<GeminiWebBridgeState>({ available: false })
+  useEffect(() => subscribeGeminiWebBridge(setGeminiBridge), [])
+  const activeModel = isGeminiWebBridge
+    ? 'gemini-web (Nano Banana)'
+    : providerCfg.model === 'custom'
+      ? providerCfg.customModel.trim()
+      : providerCfg.model
   const hasApiKey = Boolean(providerCfg.apiKey.trim())
 
   const updateDraft = <K extends keyof CharacterSheetDraft>(key: K, value: CharacterSheetDraft[K]) => {
@@ -334,7 +343,7 @@ function CharacterStudioPage() {
   }
 
   const handleGenerate = async () => {
-    if (!hasApiKey) {
+    if (!hasApiKey && !isGeminiWebBridge) {
       toast.error(t('请先前往 API 接口配置填写 {name} 的 API Key', { name: providerMeta.shortName }))
       return
     }
@@ -819,7 +828,11 @@ function CharacterStudioPage() {
                     {SUPPORTED_PROVIDERS.map((pid) => (
                       <SelectItem key={pid} value={pid}>
                         {t(PROVIDER_META[pid].name)}
-                        {apiConfig.providers[pid].apiKey.trim() ? '' : ` (${t('未配 Key')})`}
+                        {pid === 'gemini' && apiConfig.geminiParams.endpointMode === 'web_bridge'
+                          ? ` (${t('网页版插件')})`
+                          : apiConfig.providers[pid].apiKey.trim()
+                            ? ''
+                            : ` (${t('未配 Key')})`}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -861,13 +874,18 @@ function CharacterStudioPage() {
                   ? t('正在生成角色设定卡…')
                   : t('生成{tpl}（{ratio}）', { tpl: t(templateMeta.label), ratio: templateMeta.aspectRatio })}
               </Button>
-              {!hasApiKey && (
+              {!hasApiKey && !isGeminiWebBridge && (
                 <Button variant="outline" className="h-11" asChild>
                   <Link to="/settings">
                     <KeyRoundIcon className="size-4" />
                     {t('去配 Key')}
                   </Link>
                 </Button>
+              )}
+              {isGeminiWebBridge && !geminiBridge.available && (
+                <Badge variant="outline" className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300">
+                  {t('未检测到 Gemini 插件')}
+                </Badge>
               )}
             </div>
           </div>

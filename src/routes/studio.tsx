@@ -63,6 +63,10 @@ import {
   STYLE_PRESETS,
 } from '@/services/aiGenerator'
 import { poseImagePath, poseThumbPath, referenceImageUrl, uploadedReferences } from '@/lib/recipeImages'
+import {
+  subscribeGeminiWebBridge,
+  type GeminiWebBridgeState,
+} from '@/services/geminiWebBridge'
 import { useStudio } from '@/store/studioStore'
 import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
 import type { RandomScope, ReferenceSlot } from '@/lib/randomRecipe'
@@ -140,6 +144,10 @@ function StudioPage() {
   const activeProvider = apiConfig.activeProvider
   const providerMeta = PROVIDER_META[activeProvider]
   const providerCfg = apiConfig.providers[activeProvider]
+  const isGeminiWebBridge =
+    activeProvider === 'gemini' && apiConfig.geminiParams.endpointMode === 'web_bridge'
+  const [geminiBridge, setGeminiBridge] = useState<GeminiWebBridgeState>({ available: false })
+  useEffect(() => subscribeGeminiWebBridge(setGeminiBridge), [])
   const gptCfg = apiConfig.providers.gpt
   const gptModel = gptCfg.model === 'custom' ? gptCfg.customModel.trim() : gptCfg.model
   const supportsInputFidelity = Boolean(getGptInputFidelity(gptModel, 'high') || getGptInputFidelity(gptModel, 'low'))
@@ -465,12 +473,27 @@ function StudioPage() {
       <PageHeader
         title={t('AI 角色合成台')}
         actions={
-          activeProvider === 'comfyui' ? <ComfyConnectionStatus compact /> : <Button variant="outline" size="sm" asChild>
-            <Link to="/settings">
-              <KeyRoundIcon className="size-4" />
-              {providerCfg.apiKey.trim() ? t('{name} 已配置', { name: providerMeta.shortName }) : t('配置 API Key')}
-            </Link>
-          </Button>
+          activeProvider === 'comfyui' ? (
+            <ComfyConnectionStatus compact />
+          ) : isGeminiWebBridge ? (
+            <Badge
+              variant="outline"
+              className={
+                geminiBridge.available
+                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                  : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+              }
+            >
+              {geminiBridge.available ? t('Gemini 插件已连接') : t('未检测到 Gemini 插件')}
+            </Badge>
+          ) : (
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/settings">
+                <KeyRoundIcon className="size-4" />
+                {providerCfg.apiKey.trim() ? t('{name} 已配置', { name: providerMeta.shortName }) : t('配置 API Key')}
+              </Link>
+            </Button>
+          )
         }
       />
 
@@ -998,7 +1021,39 @@ function StudioPage() {
               </Select>
             </Field>
 
-            {activeProvider === 'comfyui' ? (
+            {activeProvider === 'gemini' && (
+              <Field label={t('Gemini 接入方式')}>
+                <Select
+                  value={apiConfig.geminiParams.endpointMode}
+                  onValueChange={(v) =>
+                    updateGeminiParams({ endpointMode: v as GeminiParams['endpointMode'] })
+                  }
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="native">Native (:generateContent)</SelectItem>
+                    <SelectItem value="openai_chat">OpenAI Chat (/v1/chat/completions)</SelectItem>
+                    <SelectItem value="web_bridge">{t('网页版 Gemini（浏览器插件，免 Key）')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+            )}
+
+            {isGeminiWebBridge ? (
+              <div
+                className={`rounded-xl border px-3 py-2 text-xs leading-relaxed ${
+                  geminiBridge.available
+                    ? 'border-emerald-500/40 bg-emerald-500/8 text-emerald-700 dark:text-emerald-300'
+                    : 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+                }`}
+              >
+                {geminiBridge.available
+                  ? t('已连接 Gemini Web Bridge 插件（v{version}），生成时将自动打开网页版 Gemini、上传参考图并回传结果，无需 API Key。', { version: geminiBridge.version || '1.0.0' })
+                  : t('未检测到浏览器插件。请在 Chrome/Edge 扩展页加载仓库中的 gemini_web_extension 目录并刷新页面。')}
+              </div>
+            ) : activeProvider === 'comfyui' ? (
               <Field label={t('工作流模板 (API 格式)')}>
                 <div className="space-y-2">
                   <Select
@@ -1282,22 +1337,6 @@ function StudioPage() {
               <>
                 {activeProvider === 'gemini' && (
                   <>
-                    <Field label={t('Gemini 协议模式')}>
-                      <Select
-                        value={apiConfig.geminiParams.endpointMode}
-                        onValueChange={(v) =>
-                          updateGeminiParams({ endpointMode: v as GeminiParams['endpointMode'] })
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="native">Native (:generateContent)</SelectItem>
-                          <SelectItem value="openai_chat">OpenAI Chat (/v1/chat/completions)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </Field>
                     <Field label={t('宽高比 (aspectRatio)')}>
                       <Select
                         value={apiConfig.geminiParams.aspectRatio}
@@ -1317,23 +1356,25 @@ function StudioPage() {
                         </SelectContent>
                       </Select>
                     </Field>
-                    <Field label={t('分辨率 (imageSize)')}>
-                      <Select
-                        value={apiConfig.geminiParams.imageSize}
-                        onValueChange={(v) =>
-                          updateGeminiParams({ imageSize: v as GeminiParams['imageSize'] })
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="1K">1K</SelectItem>
-                          <SelectItem value="2K">2K</SelectItem>
-                          <SelectItem value="4K">4K</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </Field>
+                    {!isGeminiWebBridge && (
+                      <Field label={t('分辨率 (imageSize)')}>
+                        <Select
+                          value={apiConfig.geminiParams.imageSize}
+                          onValueChange={(v) =>
+                            updateGeminiParams({ imageSize: v as GeminiParams['imageSize'] })
+                          }
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="1K">1K</SelectItem>
+                            <SelectItem value="2K">2K</SelectItem>
+                            <SelectItem value="4K">4K</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                    )}
                   </>
                 )}
 

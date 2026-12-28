@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gemini Web Bridge</title>
+    <style>
+      body {
+        width: 300px;
+        margin: 0;
+        padding: 14px;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        color: #18181b;
+        background: #ffffff;
+        font-size: 13px;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: #059669;
+        margin-bottom: 12px;
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: #10b981;
+      }
+      label.toggle.disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      label.toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 10px;
+        border: 1px solid #e4e4e7;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        cursor: pointer;
+      }
+      .field {
+        margin-bottom: 10px;
+      }
+      .field label {
+        display: block;
+        font-size: 11px;
+        color: #52525b;
+        margin-bottom: 4px;
+      }
+      .field input[type='url'] {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px 8px;
+        border: 1px solid #e4e4e7;
+        border-radius: 8px;
+        font-size: 12px;
+        color: #18181b;
+        background: #ffffff;
+      }
+      .auth-box {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        border: 1px solid #e4e4e7;
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin-bottom: 12px;
+        background: #fafafa;
+      }
+      .auth-box[hidden],
+      .auth-row[hidden],
+      .auth-list[hidden] {
+        display: none;
+      }
+      .auth-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .auth-origin {
+        font-size: 11px;
+        color: #3f3f46;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .auth-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .auth-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 11px;
+        color: #52525b;
+      }
+      .auth-item span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .link-btn {
+        border: none;
+        background: transparent;
+        color: #dc2626;
+        font-size: 11px;
+        padding: 0;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      button.action {
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid #e4e4e7;
+        background: #f4f4f5;
+        color: #18181b;
+        font-size: 12px;
+        cursor: pointer;
+        text-align: center;
+      }
+      button.primary {
+        background: #18181b;
+        color: #ffffff;
+        border-color: #18181b;
+      }
+      button.grant {
+        padding: 4px 8px;
+        border-radius: 6px;
+        border: 1px solid #18181b;
+        background: #18181b;
+        color: #ffffff;
+        font-size: 11px;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      p.hint {
+        margin: 10px 0 0;
+        font-size: 11px;
+        color: #71717a;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Gemini Web Bridge</h1>
+    <div class="status"><span class="dot"></span><span>已就绪 v1.0.0</span></div>
+    <label class="toggle">
+      <span>后台静默运行（不切到 Gemini）</span>
+      <input id="runInBackground" type="checkbox" checked />
+    </label>
+    <label id="autoReturnRow" class="toggle">
+      <span>出图后自动切回工作台</span>
+      <input id="autoReturn" type="checkbox" checked />
+    </label>
+    <div class="field">
+      <label for="studioUrl">工作台地址（可选，留空自动记忆最近访问站点）</label>
+      <input
+        id="studioUrl"
+        type="url"
+        placeholder="https://ai-pose-gallery.anhao.app/studio"
+      />
+    </div>
+    <div id="authBox" class="auth-box" hidden>
+      <div id="grantRow" class="auth-row" hidden>
+        <span id="authOrigin" class="auth-origin"></span>
+        <button id="grantBtn" class="grant" type="button">授权当前站点</button>
+      </div>
+      <div id="authList" class="auth-list" hidden></div>
+    </div>
+    <div class="actions">
+      <button id="openStudio" class="action primary" type="button">打开 AI 角色合成台</button>
+      <button id="openGemini" class="action" type="button">打开网页版 Gemini</button>
+    </div>
+    <p class="hint">
+      官方站与 localhost 默认可用；自部署站点请打开后点击上方「授权当前站点」。请确认浏览器已登录 gemini.google.com。
+    </p>
+    <script src="popup.js"></script>
+  </body>
+</html>
