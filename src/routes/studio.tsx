@@ -68,6 +68,7 @@ import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
 import type { RandomScope, ReferenceSlot } from '@/lib/randomRecipe'
 import { selectCostumeView } from '@/lib/costumeSources'
 import type {
+  ApimodelsParams,
   ComfyUiParams,
   DoubaoParams,
   GeminiParams,
@@ -85,7 +86,7 @@ export const Route = createFileRoute('/studio')({
   component: StudioPage,
 })
 
-const PROVIDER_LIST: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'pixai', 'comfyui']
+const PROVIDER_LIST: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'apimodels', 'pixai', 'comfyui']
 
 function StudioPage() {
   const {
@@ -117,6 +118,7 @@ function StudioPage() {
     updateGeminiParams,
     updateQwenParams,
     updateDoubaoParams,
+    updateApimodelsParams,
     updateComfyUiParams,
     randomizeRecipe,
     randomizeSlot,
@@ -1528,6 +1530,47 @@ function StudioPage() {
                         <SelectContent>
                           <SelectItem value="b64_json">b64_json</SelectItem>
                           <SelectItem value="url">url</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  </>
+                )}
+
+                {activeProvider === 'apimodels' && (
+                  <>
+                    <Field label={t('输出比例')}>
+                      <Select
+                        value={apiConfig.apimodelsParams.aspectRatio}
+                        onValueChange={(v) =>
+                          updateApimodelsParams({ aspectRatio: v as ApimodelsParams['aspectRatio'] })
+                        }
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {['3:4', '2:3', '9:16', '1:1', '4:3', '3:2', '16:9'].map((value) => (
+                            <SelectItem key={value} value={value}>
+                              {value}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                    <Field label={t('分辨率')}>
+                      <Select
+                        value={apiConfig.apimodelsParams.resolution}
+                        onValueChange={(v) =>
+                          updateApimodelsParams({ resolution: v as ApimodelsParams['resolution'] })
+                        }
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1K">1K</SelectItem>
+                          <SelectItem value="2K">2K</SelectItem>
+                          <SelectItem value="4K">4K</SelectItem>
                         </SelectContent>
                       </Select>
                     </Field>

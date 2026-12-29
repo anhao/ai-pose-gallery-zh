@@ -114,6 +114,21 @@ export const PROVIDER_META: Record<
       { value: 'custom', label: '自定义模型 ID / Endpoint' },
     ],
   },
+  apimodels: {
+    id: 'apimodels',
+    name: 'APIMODELS',
+    shortName: 'APIMODELS',
+    defaultBaseUrl: 'https://api.apimodels.app/v1',
+    docUrl: 'https://apimodels.app/docs',
+    models: [
+      { value: 'doubao-seedream-5-5', label: 'doubao-seedream-5-5' },
+      { value: 'nano-banana-3', label: 'nano-banana-3' },
+      { value: 'gpt-image-2.6-sunburst', label: 'gpt-image-2.6-sunburst' },
+      { value: 'gpt-image-2.6-flare', label: 'gpt-image-2.6-flare' },
+      { value: 'kling-image-4.0', label: 'kling-image-4.0' },
+      { value: 'custom', label: '自定义模型 ID' },
+    ],
+  },
   pixai: {
     id: 'pixai', name: 'PixAI', shortName: 'PixAI',
     defaultBaseUrl: 'https://api.pixai.art',

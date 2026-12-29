@@ -864,6 +864,120 @@ async function generateWithComfyUi(params: {
   } finally { socket.close() }
 }
 
+function sleepWithSignal(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException('任务已取消', 'AbortError'))
+      return
+    }
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(new DOMException('任务已取消', 'AbortError'))
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
+export async function callApimodelsImageApi(params: {
+  baseUrl: string
+  apiKey: string
+  model: string
+  prompt: string
+  imageUrls: string[]
+  aspectRatio: string
+  resolution: string
+  useProxy: boolean
+  onProgress?: (p: GenerationProgress) => void
+  signal?: AbortSignal
+}): Promise<string> {
+  const { baseUrl, apiKey, model, prompt, imageUrls, aspectRatio, resolution, useProxy, onProgress, signal } = params
+  const normalizedBase = baseUrl.replace(/\/+$/, '')
+  const endpoint = normalizedBase.endsWith('/images/generations')
+    ? normalizedBase
+    : normalizedBase.endsWith('/v1')
+      ? `${normalizedBase}/images/generations`
+      : `${normalizedBase}/v1/images/generations`
+
+  const payload: Record<string, unknown> = {
+    model,
+    prompt,
+    aspect_ratio: aspectRatio,
+    resolution,
+  }
+  if (imageUrls.length > 0) {
+    payload.image_urls = imageUrls
+  }
+
+  onProgress?.({ stage: 'queue', message: '正在提交 APIMODELS 生图请求…' })
+  const res = await smartFetch(
+    endpoint,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(payload),
+      signal,
+    },
+    useProxy
+  )
+  const json = await readJsonSafe(res)
+  if (!res.ok) {
+    const errMsg = json?.error?.message || json?.message || json?.code || `请求失败 (HTTP ${res.status})`
+    throw new Error(`[APIMODELS] ${errMsg}`)
+  }
+
+  const directUrl =
+    extractUniversalImage(json) ||
+    json?.data?.resultUrls?.[0] ||
+    json?.data?.imageUrl ||
+    json?.resultUrls?.[0]
+  if (typeof directUrl === 'string' && directUrl) return directUrl
+
+  const taskId = json?.data?.taskId || json?.taskId || json?.task_id || json?.id
+  if (typeof taskId !== 'string' || !taskId) {
+    throw new Error(`[APIMODELS] 接口已响应但未解析到图片输出：${JSON.stringify(json).slice(0, 260)}`)
+  }
+
+  const pollUrl = `${endpoint}?task_id=${encodeURIComponent(taskId)}`
+  for (let attempt = 0; attempt < 90; attempt++) {
+    await sleepWithSignal(2000, signal)
+    onProgress?.({ stage: 'running', message: `APIMODELS 正在生成图片（${attempt + 1}）…` })
+    const pollRes = await smartFetch(
+      pollUrl,
+      {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${apiKey}` },
+        signal,
+      },
+      useProxy
+    )
+    const pollJson = await readJsonSafe(pollRes)
+    if (!pollRes.ok) {
+      const errMsg = pollJson?.error?.message || pollJson?.message || `HTTP ${pollRes.status}`
+      throw new Error(`[APIMODELS] 查询任务失败：${errMsg}`)
+    }
+    const polledUrl =
+      extractUniversalImage(pollJson) ||
+      pollJson?.data?.resultUrls?.[0] ||
+      pollJson?.data?.imageUrl ||
+      pollJson?.resultUrls?.[0]
+    if (typeof polledUrl === 'string' && polledUrl) return polledUrl
+
+    const state = String(pollJson?.data?.state || pollJson?.state || pollJson?.status || '').toLowerCase()
+    if (['failed', 'error', 'cancelled', 'canceled'].includes(state)) {
+      const failMsg = pollJson?.data?.failMsg || pollJson?.error?.message || pollJson?.message || state
+      throw new Error(`[APIMODELS] 生成失败：${failMsg}`)
+    }
+  }
+  throw new Error('[APIMODELS] 等待生图结果超时，请稍后重试')
+}
+
 export async function generateCharacterImage(params: {
   recipe: RecipeState
   prompt: string
@@ -1160,7 +1274,26 @@ export async function generateCharacterImage(params: {
     json = await res.json()
   }
   // =========================================================================
-  // 协议 4: 字节火山方舟 Doubao Seedream (/api/v3/images/generations)
+  // 协议 4: APIMODELS 统一多模型生图 (/v1/images/generations，兼容同步与异步轮询)
+  // =========================================================================
+  else if (provider === 'apimodels') {
+    const am = config.apimodelsParams
+    const imageUrl = await callApimodelsImageApi({
+      baseUrl,
+      apiKey,
+      model,
+      prompt,
+      imageUrls: allImageRefs,
+      aspectRatio: am.aspectRatio,
+      resolution: am.resolution,
+      useProxy: config.useProxy,
+      onProgress,
+      signal: params.signal,
+    })
+    return { imageUrl, modelUsed: model, providerUsed: provider }
+  }
+  // =========================================================================
+  // 协议 5: 字节火山方舟 Doubao Seedream (/api/v3/images/generations)
   // =========================================================================
   else {
     const db = config.doubaoParams
@@ -1217,7 +1350,7 @@ export async function generateCharacterImage(params: {
   return { imageUrl, modelUsed: model, providerUsed: provider }
 }
 
-export type CharacterSheetProviderId = 'gpt' | 'gemini' | 'qwen' | 'doubao'
+export type CharacterSheetProviderId = 'gpt' | 'gemini' | 'qwen' | 'doubao' | 'apimodels'
 
 export interface GenerateCharacterSheetParams {
   provider: CharacterSheetProviderId
@@ -1472,6 +1605,18 @@ export async function generateCharacterSheetImage(
       config.useProxy
     )
     json = await res.json()
+  } else if (provider === 'apimodels') {
+    const imageUrl = await callApimodelsImageApi({
+      baseUrl,
+      apiKey,
+      model,
+      prompt,
+      imageUrls: imageRefs,
+      aspectRatio,
+      resolution: config.apimodelsParams.resolution,
+      useProxy: config.useProxy,
+    })
+    return { imageUrl, modelUsed: model, providerUsed: provider }
   } else {
     const db = config.doubaoParams
     let endpoint = baseUrl
