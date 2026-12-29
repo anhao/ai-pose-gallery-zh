@@ -32,6 +32,7 @@ import {
 } from '@/services/aiShared'
 import type {
   ApiConfig,
+  ApimodelsParams,
   CharacterCardItem,
   ComfyUiParams,
   CostumeItem,
@@ -123,6 +124,7 @@ interface StudioContextValue {
   updateGeminiParams: (patch: Partial<GeminiParams>) => void
   updateQwenParams: (patch: Partial<QwenParams>) => void
   updateDoubaoParams: (patch: Partial<DoubaoParams>) => void
+  updateApimodelsParams: (patch: Partial<ApimodelsParams>) => void
   updateComfyUiParams: (patch: Partial<ComfyUiParams>) => void
   addHistory: (item: Omit<GenerationHistoryItem, 'id' | 'createdAt'>) => void
   removeHistoryItem: (id: string) => void
@@ -504,6 +506,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     setApiConfig((prev) => ({ ...prev, doubaoParams: { ...prev.doubaoParams, ...patch } }))
   }
 
+  const updateApimodelsParams = (patch: Partial<ApimodelsParams>) => {
+    setApiConfig((prev) => ({ ...prev, apimodelsParams: { ...prev.apimodelsParams, ...patch } }))
+  }
+
   const updateComfyUiParams = (patch: Partial<ComfyUiParams>) => {
     setApiConfig((prev) => ({ ...prev, comfyuiParams: { ...prev.comfyuiParams, ...patch } }))
   }
@@ -755,6 +761,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         updateGeminiParams,
         updateQwenParams,
         updateDoubaoParams,
+        updateApimodelsParams,
         updateComfyUiParams,
         addHistory,
         removeHistoryItem,

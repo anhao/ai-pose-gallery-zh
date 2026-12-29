@@ -109,7 +109,7 @@ export interface RecipeState {
   extraImages?: ExtraReferenceImage[]
 }
 
-export type ImageProviderId = 'gemini' | 'gpt' | 'qwen' | 'doubao' | 'comfyui' | 'pixai'
+export type ImageProviderId = 'gemini' | 'gpt' | 'qwen' | 'doubao' | 'apimodels' | 'comfyui' | 'pixai'
 
 export interface ProviderEndpointConfig {
   baseUrl: string
@@ -174,6 +174,11 @@ export interface DoubaoParams {
   responseFormat: 'b64_json' | 'url'
 }
 
+export interface ApimodelsParams {
+  aspectRatio: '3:4' | '1:1' | '4:3' | '9:16' | '16:9' | '2:3' | '3:2'
+  resolution: '1K' | '2K' | '4K'
+}
+
 export interface PixAiParams {
   aspectRatio: '1:1' | '2:3' | '3:2' | '3:4' | '4:3' | '3:5' | '5:3' | '9:16' | '16:9' | '1:3' | '3:1'
   size: '1k' | '1.5k'
@@ -193,6 +198,7 @@ export interface ApiConfig {
   geminiParams: GeminiParams
   qwenParams: QwenParams
   doubaoParams: DoubaoParams
+  apimodelsParams: ApimodelsParams
   pixaiParams: PixAiParams
   comfyuiParams: ComfyUiParams
 }
