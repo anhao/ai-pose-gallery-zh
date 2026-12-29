@@ -42,7 +42,7 @@
 3. **双模式 AI 角色合成工作台（Web Studio）** —— 基于 **React 19 + Tailwind CSS 4 + TypeScript 7 + shadcn/ui + TanStack Router** 构建的响应式多页面应用（兼容 PC / 平板 / 手机）：
    - 支持 **`自由组合（人像 + 服装 + 姿势）`** 与 **`角色卡模式（角色设定卡 + 姿势，支持可选叠加换装）`** 双模式一键切换，自带角色卡专属一致性提示词；
    - 支持吸底悬浮生成栏、桌面端结果区吸顶跟随，以及拖拽、剪贴板粘贴（`Cmd+V` / `Ctrl+V`）或 URL 添加多张自定义附加参考图；
-   - 内置 **5 大 AI 图像协议直连**（Google Gemini、OpenAI GPT Image、阿里云百炼 Qwen、字节火山方舟 Doubao、**本地 ComfyUI**），生成记录通过 **IndexedDB** 本地持久化保存。
+   - 内置 **7 大 AI 图像协议直连**（Google Gemini、OpenAI GPT Image、阿里云百炼 Qwen、字节火山方舟 Doubao、PixAI、ImagineArt、**本地 ComfyUI**），生成记录通过 **IndexedDB** 本地持久化保存。
 4. **原生 ComfyUI 自定义节点插件（`custom_nodes`）** —— 本仓库同时是一个即插即用的 ComfyUI 插件！直接 `git clone` 到 `ComfyUI/custom_nodes/` 即可在 ComfyUI 画布内使用 **姿势 / 服装 / 人像 / 三合一角色配方** 4 个自定义节点（姿势与配方节点内置 `use_depth` 深度图切换，可直接接入 ControlNet Depth）与内置的 **6,162 条中文可视化弹窗选图器**。
 5. **零安装 Remote MCP 服务（`/mcp`）** —— 基于 Cloudflare Workers 暴露标准 **Streamable HTTP MCP** 接口，外部 AI Agent（Codex / Claude Code / Antigravity / WorkBuddy / Cursor 等）无需克隆 6.8 GB 图库、无需 API Key，填一行 URL 即可双语检索全站 7,162+ 参考资产、查看 WebP 缩略图并一键组装生图 Prompt。
 
@@ -62,11 +62,13 @@
 - **吸底悬浮生成栏 & 吸顶结果预览**：操作栏吸底悬浮，桌面端右侧「生成结果」面板吸顶跟随，调整参数或提示词后可随时一键生成并实时预览。
 - **参考拼图预览与导出**：弹窗查看三合一高清参考拼图（`1800×1200` Canvas 实时合成），支持一键下载拼图 PNG。
 - **12 种画风预设 & 纯中文结构化提示词**：内置「无预设（跟随参考图）」、写实人像写真、日韩杂志画报、复古胶片写真、2.5D 游戏原画立绘、日系二次元插画、新海诚感动画电影、日式黑白漫画网点、3D 次世代角色渲染、3D 潮玩手办质感、赛博朋克霓虹、角色设定集立绘（纯白底）共 12 种画风，根据已选素材自动组装提示词。
-- **5 大 AI 图像协议与高级参数**：
+- **7 大 AI 图像协议与高级参数**：
   - **Google Gemini**：`gemini-3.1-flash-image-preview`、`gemini-3-pro-image-preview`、`gemini-2.5-flash-image`（支持宽高比 `aspectRatio`、分辨率 `1K/2K/4K`）
   - **OpenAI GPT Image**：`gpt-image-2.5`、`gpt-image-2`、`gpt-image-1.5`、`gpt-image-1`（支持 `/v1/images/edits` JSON URL 直传 / Multipart 上传、尺寸、质量、背景透明度）。在高级参数中，Images Edits 和 Responses 可按画幅选择 1K / 2K / 4K 预设，实际可用尺寸取决于模型和服务商。GPT Image 1 系列使用标准尺寸。
   - **阿里云百炼 Qwen**：`qwen-image-3.0-pro`、`qwen-image-2.1-pro`、`qwen-image-2.0-pro`、`qwen-image-edit-plus`（支持 `multimodal-generation` 多图参考输入、智能改写 `prompt_extend`、水印开关）
   - **字节火山方舟 Doubao**：`doubao-seedream-5-0`、`doubao-seedream-4-5-251128`、`doubao-seedream-4-0-250828`、`doubao-seededit-3-0-i2i-250628`（支持多图融合 `image: [...]`、2K/4K 分辨率）
+  - **PixAI**：`Tsubaki.3`、`Tsubaki.3 Flash`（人像/服装/姿势三图上传，任务可恢复查询，见 [docs/pixai.md](docs/pixai.md)）
+  - **ImagineArt**：`imagineart-2.0-edit`（1–3 张参考图，图库图片直传公网地址、本地上传经资产上传），异步提交后轮询，刷新可恢复原任务
   - **本地 ComfyUI 工作流引擎**：支持自动将三合一拼图及单张人像/服装/姿势图上传至本地 ComfyUI（`/upload/image`），注入自定义 API 工作流占位符或自动识别节点提交 `/prompt` 队列并轮询取回成品图；支持导入/导出通用 `.api.json` 工作流模板。
 - **跨页面后台生图 & IndexedDB 历史记录**：切换页面不会中断正在进行的生图请求；生成结果自动存入浏览器 IndexedDB（避免 `localStorage` 容量限制），支持复用提示词与原图下载。
 - **批量生成**：在提示词下方选择单张、2、4 或 8 张。每张使用开始时的参考图、提示词和参数，依次提交并独立保存。可在当前图片完成后暂停或取消剩余任务。失败时可手动重试该张并继续。刷新页面会清空尚未提交的队列，PixAI 与 ComfyUI 的待确认任务沿用原有恢复流程。

@@ -1,7 +1,7 @@
 // 纯数据 / 纯函数 / 错误类型：不发起任何网络请求。
 // 入口 chunk（main.tsx → studioStore / AppHeader / AppSidebar / RecipeDock）只需要这些符号，
 // 与 aiGenerator.ts 的网络实现分离后，首屏不再打包全部 provider 客户端。
-import type { ExtraReferenceImage, ImageProviderId, PixAiParams, RecipeState } from '@/types/gallery'
+import type { ExtraReferenceImage, ImageProviderId, ImagineArtParams, PixAiParams, RecipeState } from '@/types/gallery'
 import { poseImagePath, referenceImageUrl } from '@/lib/recipeImages'
 import qwen2509ThreeImageWorkflow from '@/workflows/qwen_image_edit_2509_3img.api.json'
 
@@ -32,6 +32,33 @@ export class PixAiTerminalError extends Error {}
 
 export class PixAiUnknownError extends Error {
   constructor() { super('[PixAI] 提交结果未知：可能已创建任务并扣除额度。请在 PixAI 核对任务，勿重复提交。') }
+}
+
+export const IMAGINEART_MODEL = 'imagineart-2.0-edit'
+
+export const IMAGINEART_MODELS = [
+  { value: IMAGINEART_MODEL, label: 'imagineart-2.0-edit（参考图）' },
+]
+
+export const IMAGINEART_BASE_URL = 'https://api.imagine.art/v1'
+
+export const DEFAULT_IMAGINEART_PARAMS: ImagineArtParams = { aspectRatio: '3:4' }
+
+export interface ImagineArtTaskHandle {
+  provider: 'imagineart'
+  taskId: string
+  baseUrl: string
+  model: string
+  submittedAt: number
+  useProxy: boolean
+}
+
+export class ImagineArtRejectedError extends Error {}
+
+export class ImagineArtTerminalError extends Error {}
+
+export class ImagineArtUnknownError extends Error {
+  constructor() { super('[ImagineArt] 提交结果未知：可能已创建任务并扣除额度。请在 ImagineArt 核对任务，勿重复提交。') }
 }
 
 
@@ -119,6 +146,12 @@ export const PROVIDER_META: Record<
     defaultBaseUrl: 'https://api.pixai.art',
     docUrl: 'https://platform.pixai.art/en/docs/api-v2/image/createImage',
     models: PIXAI_MODELS,
+  },
+  imagineart: {
+    id: 'imagineart', name: 'ImagineArt', shortName: 'ImagineArt',
+    defaultBaseUrl: 'https://api.imagine.art/v1',
+    docUrl: 'https://platform.imagine.art/docs',
+    models: IMAGINEART_MODELS,
   },
   comfyui: {
     id: 'comfyui',

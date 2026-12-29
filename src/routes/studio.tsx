@@ -85,7 +85,7 @@ export const Route = createFileRoute('/studio')({
   component: StudioPage,
 })
 
-const PROVIDER_LIST: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'pixai', 'comfyui']
+const PROVIDER_LIST: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'pixai', 'imagineart', 'comfyui']
 
 function StudioPage() {
   const {
@@ -113,6 +113,7 @@ function StudioPage() {
     updateApiConfig,
     updateProviderConfig,
     updatePixAiParams,
+    updateImagineArtParams,
     updateGptParams,
     updateGeminiParams,
     updateQwenParams,
@@ -1146,6 +1147,15 @@ function StudioPage() {
               </>
             )}
 
+            {activeProvider === 'imagineart' && (
+              <Field label={t('输出比例')}>
+                <Select value={apiConfig.imagineArtParams.aspectRatio} onValueChange={(value) => updateImagineArtParams({ aspectRatio: value as typeof apiConfig.imagineArtParams.aspectRatio })}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>{['auto', '3:4', '1:1', '2:3', '3:2', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'].map((value) => <SelectItem key={value} value={value}>{value === 'auto' ? t('自动（跟随参考图）') : value}</SelectItem>)}</SelectContent>
+                </Select>
+              </Field>
+            )}
+
             {activeProvider === 'pixai' && <>
               <Field label={t('输出比例')}>
                 <Select value={apiConfig.pixaiParams.aspectRatio} onValueChange={(value) => updatePixAiParams({ aspectRatio: value as PixAiParams['aspectRatio'] })}>
@@ -1580,7 +1590,7 @@ function StudioPage() {
                   </>
                 )}
 
-                {activeProvider !== 'comfyui' && activeProvider !== 'pixai' && (
+                {activeProvider !== 'comfyui' && activeProvider !== 'pixai' && activeProvider !== 'imagineart' && (
                   <>
                     <Field label={t('图片传参方式')}>
                       <Select
@@ -1728,7 +1738,7 @@ function StudioPage() {
             </div>
           </Section>
           {activeTask && <Section title={t('待确认任务')} className="@lg/section:grid-cols-1">
-            <p className="break-all text-xs">{activeTask.task ? t('任务 {id}：刷新后查询原任务，不重复提交。', { id: activeTask.task.provider === 'pixai' ? activeTask.task.taskId : activeTask.task.promptId }) : t('提交结果未知或提交前被中断，请核对后端队列；不会自动重试提交。')}</p>
+            <p className="break-all text-xs">{activeTask.task ? t('任务 {id}：刷新后查询原任务，不重复提交。', { id: 'taskId' in activeTask.task ? activeTask.task.taskId : activeTask.task.promptId }) : t('提交结果未知或提交前被中断，请核对后端队列；不会自动重试提交。')}</p>
             {!activeTask.task && activeTask.provider === 'pixai' && <div className="flex flex-wrap gap-2">
               <Input aria-label={t('PixAI 任务编号')} placeholder={t('已确认的 PixAI 任务编号')} value={recoveryTaskId} onChange={(e) => setRecoveryTaskId(e.target.value)} />
               <Button disabled={isGenerating || !recoveryTaskId.trim()} onClick={() => void recoverPixAiTask(recoveryTaskId)}>{t('按编号恢复（只查询）')}</Button>

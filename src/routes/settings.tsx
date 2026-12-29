@@ -28,7 +28,7 @@ export const Route = createFileRoute('/settings')({
   component: SettingsPage,
 })
 
-const PROVIDER_ORDER: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'pixai', 'comfyui']
+const PROVIDER_ORDER: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'pixai', 'imagineart', 'comfyui']
 
 function SettingsPage() {
   const { apiConfig, updateApiConfig, updateProviderConfig, comfyConnection } = useStudio()
@@ -150,7 +150,7 @@ function SettingsPage() {
           }
         >
           <Input
-            disabled={pid === 'pixai'}
+            disabled={pid === 'pixai' || pid === 'imagineart'}
             type={pid === 'comfyui' ? 'text' : 'url'}
             value={pCfg.baseUrl}
             onChange={(e) => updateProviderConfig(pid, { baseUrl: e.target.value })}
@@ -219,9 +219,10 @@ function SettingsPage() {
 
       {/* 全局传输设置 */}
       {pid === 'pixai' && <p className="text-sm text-muted-foreground">{t('支持 Tsubaki.3 和 Tsubaki.3 Flash，每次输出一张。人像、服装、姿势各一图，按原始图片上传；默认启用本站代理。Key 随请求发送到本站代理与 PixAI，请仅在可信部署上使用。')}</p>}
+      {pid === 'imagineart' && <p className="text-sm text-muted-foreground">{t('imagineart-2.0-edit 接受 1–3 张参考图（图库图片直传公网地址，本地上传先经 ImagineArt 资产上传）。每次输出一张，默认启用本站代理。Key 随请求发送到本站代理与 ImagineArt，请仅在可信部署上使用。')}</p>}
       {pid !== 'comfyui' && (
         <Section title={t('全局请求选项')}>
-          {pid !== 'pixai' && <Field label={t('参考图传参方式')}>
+          {pid !== 'pixai' && pid !== 'imagineart' && <Field label={t('参考图传参方式')}>
             <Select
               value={apiConfig.imagePassMode}
               onValueChange={(v) => updateApiConfig({ imagePassMode: v as ImagePassMode })}
@@ -238,7 +239,7 @@ function SettingsPage() {
 
           <Field
             label={t('服务端 CORS 代理 (/api/proxy)')}
-            hint={t('默认关闭（浏览器直连）；切换到阿里云百炼 (Qwen)、火山方舟 (Doubao) 或 PixAI 时会自动开启。仅支持白名单域名（可通过服务端环境变量 PROXY_ALLOWED_ORIGINS 扩展）')}
+            hint={t('默认关闭（浏览器直连）；切换到阿里云百炼 (Qwen)、火山方舟 (Doubao)、PixAI 或 ImagineArt 时会自动开启。仅支持白名单域名（可通过服务端环境变量 PROXY_ALLOWED_ORIGINS 扩展）')}
           >
             <div className="flex h-9 items-center justify-between rounded-xl border bg-background px-3">
               <span className="text-xs text-muted-foreground">
