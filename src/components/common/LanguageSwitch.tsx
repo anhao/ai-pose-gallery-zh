@@ -51,7 +51,7 @@ function FlagKR() {
       <rect x="-36" y="-24" width="72" height="48" fill="#fff" />
       <g transform="rotate(33.69)">
         <circle r="12" fill="#0047a0" />
-        <path d="M-12,0 A12,12 0 0 1 12,0 A6,6 0 0 1 0,0 A6,6 0 0 0 -12,0 Z" fill="#cd2e3a" />
+        <path d="M-12,0 A12,12 0 0 1 12,0 A6,6 0 0 0 0,0 A6,6 0 0 1 -12,0 Z" fill="#cd2e3a" />
       </g>
       <g stroke="#000" strokeWidth="2">
         <path transform="rotate(33.69)" d="M-25,-6 V6 M-22,-6 V6 M-19,-6 V6 M19,-6 V-0.5 M19,0.5 V6 M22,-6 V-0.5 M22,0.5 V6 M25,-6 V-0.5 M25,0.5 V6" />
