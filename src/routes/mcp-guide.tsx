@@ -137,7 +137,7 @@ function McpGuidePage() {
           {
             mcpServers: {
               'ai-pose-gallery': {
-                type: 'streamableHttp',
+                type: 'http',
                 url: endpointUrl,
               },
             },
