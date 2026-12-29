@@ -161,18 +161,21 @@ claude mcp add --transport http ai-pose-gallery https://ai-pose-gallery.anhao.ap
 
 #### 4) WorkBuddy
 
-사이드바의 **플러그인 / 커넥터 → MCP 서버 → MCP 설정** 에서 추가하거나 `~/.workbuddy/mcp.json` 에 작성합니다(프로젝트 단위는 `.workbuddy/mcp.json`).
+사이드바의 **커넥터 → 사용자 지정 커넥터** 의 mcp.json 편집기에서 추가하거나 `~/.workbuddy/mcp.json` 에 작성합니다(프로젝트 단위는 `.workbuddy/mcp.json`).
 
 ```json
 {
   "mcpServers": {
     "ai-pose-gallery": {
-      "type": "streamableHttp",
+      "type": "http",
       "url": "https://ai-pose-gallery.anhao.app/mcp"
     }
   }
 }
 ```
+
+> **주의**: `type` 은 반드시 `http` 로 적어야 합니다(Streamable HTTP 엔드포인트). WorkBuddy는 `streamableHttp` 표기를 인식하지 못하며, 잘못 적으면 오류 없이 무시되어 커넥터 목록에 표시되지 않습니다.
+> `~/.workbuddy/mcp.json` 을 직접 편집한 경우에는 **WorkBuddy를 완전히 종료한 뒤 다시 실행**하거나(또는 패널 편집기에서 한 번 저장) 해야 설정을 다시 불러옵니다. 항목이 나타나면 '신뢰'를 눌러 활성화하세요.
 
 #### 5) Cursor / Windsurf / Cherry Studio / Claude Desktop / 일반 클라이언트
 
