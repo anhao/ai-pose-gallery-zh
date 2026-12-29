@@ -1,4 +1,5 @@
 import { generateWithPixAi, type PreparedPixAiGeneration } from './pixai'
+import { generateWithGeminiWebBridge } from './geminiWebBridge'
 import type { ApiConfig, ImageProviderId, RecipeState } from '@/types/gallery'
 import { resolveGptSize } from '@/lib/gptImageSizes'
 import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
@@ -877,8 +878,10 @@ export async function generateCharacterImage(params: {
   const provider = config.activeProvider
   const pCfg = config.providers[provider]
   const apiKey = pCfg.apiKey.trim()
+  const isGeminiWebBridge =
+    provider === 'gemini' && config.geminiParams.endpointMode === 'web_bridge'
 
-  if (provider !== 'comfyui' && !apiKey) {
+  if (provider !== 'comfyui' && !isGeminiWebBridge && !apiKey) {
     throw new Error(`请先配置 ${PROVIDER_META[provider].name} 的 API Key`)
   }
 
@@ -900,7 +903,7 @@ export async function generateCharacterImage(params: {
   }
 
   const model = pCfg.model === 'custom' ? pCfg.customModel.trim() : pCfg.model
-  if (provider !== 'comfyui' && !model) {
+  if (provider !== 'comfyui' && !isGeminiWebBridge && !model) {
     throw new Error('请选择或填写有效的模型名称')
   }
 
@@ -917,7 +920,9 @@ export async function generateCharacterImage(params: {
   const needBase64 =
     config.imagePassMode === 'base64' ||
     config.sendStitchedSheet ||
-    (provider === 'gemini' && config.geminiParams.endpointMode === 'native') ||
+    (provider === 'gemini' &&
+      (config.geminiParams.endpointMode === 'native' ||
+        config.geminiParams.endpointMode === 'web_bridge')) ||
     (provider === 'gpt' && config.gptParams.endpointMode === 'images_edits')
 
   const imageRefs: string[] = needBase64
@@ -1048,10 +1053,19 @@ export async function generateCharacterImage(params: {
     }
   }
   // =========================================================================
-  // 协议 2: Google Gemini 原生 / Nano Banana
+  // 协议 2: Google Gemini 原生 / Nano Banana / 网页版插件
   // =========================================================================
   else if (provider === 'gemini') {
     const gm = config.geminiParams
+    if (gm.endpointMode === 'web_bridge') {
+      return generateWithGeminiWebBridge({
+        prompt,
+        images: allImageRefs.map((dataUrl, i) => ({ name: `ref_${i + 1}.png`, dataUrl })),
+        aspectRatio: gm.aspectRatio,
+        onProgress,
+        signal: params.signal,
+      })
+    }
     if (gm.endpointMode === 'native') {
       const root = baseUrl.replace(/\/v1(?:beta)?$/, '')
       const url = `${root}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`
@@ -1238,11 +1252,13 @@ export async function generateCharacterSheetImage(
   const { provider, prompt, referenceUrls, aspectRatio, gptSize, config } = params
   const pCfg = config.providers[provider]
   const apiKey = pCfg.apiKey.trim()
-  if (!apiKey) {
+  const isGeminiWebBridge =
+    provider === 'gemini' && config.geminiParams.endpointMode === 'web_bridge'
+  if (!isGeminiWebBridge && !apiKey) {
     throw new Error(`请先在 API 接口配置中填写 ${PROVIDER_META[provider].name} 的 API Key`)
   }
   const model = pCfg.model === 'custom' ? pCfg.customModel.trim() : pCfg.model
-  if (!model) {
+  if (!isGeminiWebBridge && !model) {
     throw new Error('请先在 API 接口配置中选择或填写有效的模型名称')
   }
   const baseUrl = (pCfg.baseUrl.trim() || PROVIDER_META[provider].defaultBaseUrl).replace(/\/+$/, '')
@@ -1251,7 +1267,9 @@ export async function generateCharacterSheetImage(
   const needBase64 =
     hasRefs &&
     (config.imagePassMode === 'base64' ||
-      (provider === 'gemini' && config.geminiParams.endpointMode === 'native') ||
+      (provider === 'gemini' &&
+        (config.geminiParams.endpointMode === 'native' ||
+          config.geminiParams.endpointMode === 'web_bridge')) ||
       (provider === 'gpt' && config.gptParams.endpointMode === 'images_edits'))
 
   const imageRefs: string[] = hasRefs
@@ -1385,6 +1403,13 @@ export async function generateCharacterSheetImage(
     }
   } else if (provider === 'gemini') {
     const gm = config.geminiParams
+    if (gm.endpointMode === 'web_bridge') {
+      return generateWithGeminiWebBridge({
+        prompt,
+        images: imageRefs.map((dataUrl, i) => ({ name: `ref_${i + 1}.png`, dataUrl })),
+        aspectRatio,
+      })
+    }
     if (gm.endpointMode === 'native') {
       const root = baseUrl.replace(/\/v1(?:beta)?$/, '')
       const url = `${root}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`

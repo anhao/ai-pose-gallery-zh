@@ -154,7 +154,7 @@ export interface GptParams {
 }
 
 export interface GeminiParams {
-  endpointMode: 'native' | 'openai_chat'
+  endpointMode: 'native' | 'openai_chat' | 'web_bridge'
   aspectRatio: '3:4' | '1:1' | '4:3' | '9:16' | '16:9'
   imageSize: '1K' | '2K' | '4K'
 }
