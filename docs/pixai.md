@@ -1,5 +1,7 @@
 # PixAI 三图生成
 
+**中文** | [한국어](pixai.ko.md)
+
 在 API 配置中选择 PixAI 并填写 API Key，返回合成台选择 Tsubaki.3 或 Tsubaki.3 Flash，准备人像、服装、姿势各一张图。默认通过本站 `/api/proxy` 上传原始图片，再提交单张生成任务。Key 会经过本站代理与 PixAI，请使用可信部署。
 
 - Tsubaki.3：`2024383379556065549`；模型默认档位为 pro，可选 ultra（需账号支持）。

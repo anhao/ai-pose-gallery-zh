@@ -14,7 +14,9 @@ functions
 skills
 __init__.py
 comfyui_plugin
+locales
 README.md
+README.ko.md
 LICENSE
 download_failed.txt
 verify_failed.txt

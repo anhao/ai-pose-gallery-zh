@@ -3,10 +3,13 @@
 
 from __future__ import annotations
 
+import json
 import re
 import unittest
+from pathlib import Path
 
 from comfyui_plugin.nodes import (
+    NODE_CLASS_MAPPINGS,
     _build_costume_prompts,
     _build_portrait_prompts,
     _build_pose_prompts,
@@ -63,6 +66,25 @@ class ComfyUIPluginTests(unittest.TestCase):
                 CJK_RE.search(en),
                 f"Costume {item['id']} EN prompt leaked CJK: {en!r}",
             )
+
+    def test_korean_locale_covers_nodes_and_picker(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        defs = json.loads((root / "locales/ko/nodeDefs.json").read_text(encoding="utf-8"))
+        main = json.loads((root / "locales/ko/main.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(defs), set(NODE_CLASS_MAPPINGS))
+        for name, cls in NODE_CLASS_MAPPINGS.items():
+            inputs = {key for group in cls.INPUT_TYPES().values() for key in group}
+            self.assertEqual(set(defs[name]["inputs"]), inputs, name)
+            self.assertEqual(len(defs[name]["outputs"]), len(cls.RETURN_NAMES), name)
+            self.assertIn(cls.CATEGORY, main["nodeCategories"])
+
+        web = root / "comfyui_plugin/web"
+        js = (web / "extension.js").read_text(encoding="utf-8")
+        ko = (web / "ko.js").read_text(encoding="utf-8")
+        ko = json.loads(ko[ko.index("{") : ko.rindex("}") + 1])
+        keys = set(re.findall(r'\btr\(\s*"([^"]+)"', js))
+        keys |= set(re.findall(r'(?:label|shortLabel|primaryPlaceholder|secondaryPlaceholder): "([^"]+)"', js))
+        self.assertEqual(keys, set(ko))
 
 
 if __name__ == "__main__":

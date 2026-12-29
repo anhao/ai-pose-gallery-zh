@@ -1,16 +1,16 @@
-// 界面多语言（中文为默认语言，英文 / 泰文为可选附加语言）。
+// 界面多语言（中文为默认语言，英文 / 泰文 / 韩文为可选附加语言）。
 // - 中文文案直接写在源码中，同时作为翻译字典的 key；未翻译的文案自动回退为中文。
-// - 英文 / 泰文的界面文案在 src/i18n/locales/*.ts，数据标签在 data/i18n/<lang>/*.json（按原有 id 索引）。
+// - 英文 / 泰文 / 韩文的界面文案在 src/i18n/locales/*.ts，数据标签在 data/i18n/<lang>/*.json（按原有 id 索引）。
 // - 发给图像模型的提示词始终使用原始数据，不受界面语言影响。
 import { createElement, Fragment, useSyncExternalStore, type ReactNode } from 'react'
 import type { CharacterCardItem, CostumeItem, PortraitItem, PoseGroup, PoseItem } from '@/types/gallery'
 
-export const LANGS = ['zh', 'en', 'th'] as const
+export const LANGS = ['zh', 'en', 'th', 'ko'] as const
 export type Lang = (typeof LANGS)[number]
 export const DEFAULT_LANG: Lang = 'zh'
 export const LANG_STORAGE_KEY = 'ai-pose-gallery-lang'
-export const LANG_LABELS: Record<Lang, string> = { zh: '中文', en: 'English', th: 'ไทย' }
-const HTML_LANG: Record<Lang, string> = { zh: 'zh-CN', en: 'en', th: 'th' }
+export const LANG_LABELS: Record<Lang, string> = { zh: '中文', en: 'English', th: 'ไทย', ko: '한국어' }
+const HTML_LANG: Record<Lang, string> = { zh: 'zh-CN', en: 'en', th: 'th', ko: 'ko' }
 
 type Dict = Record<string, string>
 export interface CharacterLabels {
@@ -44,11 +44,12 @@ export function isLang(value: unknown): value is Lang {
   return typeof value === 'string' && (LANGS as readonly string[]).includes(value)
 }
 
-/** 首次访问按浏览器语言选择：th* → 泰文，en* → 英文，其余（含 zh*）→ 中文。 */
+/** 首次访问按浏览器语言选择：th* → 泰文，en* → 英文，ko* → 韩文，其余（含 zh*）→ 中文。 */
 export function detectLang(languages: readonly string[]): Lang {
   const first = (languages[0] || '').toLowerCase()
   if (first.startsWith('th')) return 'th'
   if (first.startsWith('en')) return 'en'
+  if (first.startsWith('ko')) return 'ko'
   return 'zh'
 }
 
@@ -71,6 +72,12 @@ async function loadJson<T = Dict>(url: string): Promise<T> {
 }
 
 const I18N_DATA_VERSION = '20261224-legacy'
+
+const UI_LOADERS = {
+  en: () => import('./locales/en'),
+  th: () => import('./locales/th'),
+  ko: () => import('./locales/ko'),
+}
 
 let enCharacterPromptDataPromise: Promise<{
   characters: Record<string, CharacterLabels>
@@ -97,7 +104,7 @@ export function loadEnCharacterPromptData(): Promise<{
 async function loadResources(lang: Lang): Promise<Pick<State, 'ui' | 'data'>> {
   if (lang === 'zh') return { ui: {}, data: EMPTY }
   const [ui, poses, costumes, characters, terms] = await Promise.all([
-    (lang === 'en' ? import('./locales/en') : import('./locales/th')).then((m) => m.default as Dict),
+    UI_LOADERS[lang]().then((m) => m.default),
     loadJson(`/data/i18n/${lang}/poses.json?v=${I18N_DATA_VERSION}`),
     loadJson(`/data/i18n/${lang}/costumes.json?v=${I18N_DATA_VERSION}`),
     loadJson<Record<string, CharacterLabels>>(`/data/i18n/${lang}/characters.json?v=${I18N_DATA_VERSION}`),

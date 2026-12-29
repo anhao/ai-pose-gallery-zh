@@ -40,6 +40,10 @@ APP_DATA=(
   data/i18n/th/costumes.json
   data/i18n/th/characters.json
   data/i18n/th/terms.json
+  data/i18n/ko/poses.json
+  data/i18n/ko/costumes.json
+  data/i18n/ko/characters.json
+  data/i18n/ko/terms.json
 )
 for f in "${APP_DATA[@]}"; do
   mkdir -p "dist/$(dirname "$f")"

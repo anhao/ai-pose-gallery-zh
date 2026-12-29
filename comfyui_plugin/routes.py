@@ -23,19 +23,20 @@ LIBRARY_FILES = {
 }
 
 _CACHE: dict[str, list[dict]] = {}
-_EN_I18N_CACHE: dict[str, dict[str, str]] = {}
+_I18N_CACHE: dict[tuple[str, str], dict[str, str]] = {}
+
+
+def load_i18n(lang: str, name: str) -> dict[str, str]:
+    key = (lang, name)
+    if key not in _I18N_CACHE:
+        fp = DATA_DIR / "i18n" / lang / f"{name}.json"
+        data = json.loads(fp.read_text(encoding="utf-8")) if fp.is_file() else {}
+        _I18N_CACHE[key] = data if isinstance(data, dict) else {}
+    return _I18N_CACHE[key]
 
 
 def load_en_i18n(name: str) -> dict[str, str]:
-    if name not in _EN_I18N_CACHE:
-        fp = DATA_DIR / "i18n" / "en" / f"{name}.json"
-        if fp.is_file():
-            with open(fp, encoding="utf-8") as f:
-                data = json.load(f)
-                _EN_I18N_CACHE[name] = data if isinstance(data, dict) else {}
-        else:
-            _EN_I18N_CACHE[name] = {}
-    return _EN_I18N_CACHE[name]
+    return load_i18n("en", name)
 
 
 def load_library(lib: str) -> list[dict]:
@@ -154,6 +155,16 @@ def register_routes() -> None:
             )
         except Exception as exc:
             return web.json_response({"error": str(exc)}, status=400)
+
+    @routes.get("/pose_character_atlas/i18n")
+    async def get_i18n(request):
+        # 选图器的数据标签译文；仅开放已有界面文案的语言
+        if request.query.get("lang") != "ko":
+            return web.json_response({"error": "不支持的语言"}, status=400)
+        return web.json_response(
+            {name: load_i18n("ko", name) for name in ("poses", "costumes", "terms")},
+            headers={"Cache-Control": "public, max-age=300"},
+        )
 
     @routes.get("/pose_character_atlas/image")
     async def get_image(request):

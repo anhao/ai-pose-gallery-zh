@@ -1,5 +1,7 @@
 # 服装素材来源与更新
 
+**中文** | [한국어](GIA-ANIME-COSTUMES.ko.md)
+
 现有写实服装 ID 与 CharaDB 的 440 个 ID 保持不变。
 
 ## ギア动漫服装

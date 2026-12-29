@@ -1,5 +1,7 @@
 # Shisei 中国历代服装
 
+**中文** | [한국어](SHISEI-COSTUMES.ko.md)
+
 ## Shisei 中国历代服装
 
 - 来源：[wquguru/shisei](https://github.com/wquguru/shisei)，固定修订 `8f61ceab10e45f8d3afd254900903733a0ba76ee`。
