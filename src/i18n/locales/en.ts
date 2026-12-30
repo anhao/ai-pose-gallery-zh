@@ -773,6 +773,23 @@ const dict: Record<string, string> = {
   "生成的角色卡会自动保存在本地浏览器中，随时可一键送去合成台配姿势。": "Generated character sheets are saved locally in your browser and can be sent to Studio with one click.",
   "未命名角色": "Untitled Character",
   "删除角色卡": "Delete character card",
+  "已复制全部 {n} 个视角": "Copied all {n} angles",
+  "已复制编码 {code}": "Copied code {code}",
+  "{code} 已在购物车中": "{code} is already in the cart",
+  "已加入购物车：{code}": "Added to cart: {code}",
+  "已删除一条": "Removed one item",
+  "撤销": "Undo",
+  "购物车已清空": "Cart cleared",
+  "搜索姿势名称、编码 (如 XG-P001-YS / P001)、分类或 ID…": "Search pose name, code (e.g. XG-P001-YS / P001), category, or ID…",
+  "购物车": "Cart",
+  "已选 {n} 个": "{n} selected",
+  "已复制全部 {n} 条编码": "Copied all {n} codes",
+  "一键复制全部编码": "Copy all codes",
+  "删除": "Delete",
+  "点击复制全部视角编码": "Click to copy codes for all angles",
+  "复制全部": "Copy all",
+  "加入购物车": "Add to cart",
+  "复制编码": "Copy code",
 }
 
 export default dict

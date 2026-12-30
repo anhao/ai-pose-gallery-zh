@@ -8,8 +8,12 @@ import {
   CopyIcon,
   DownloadIcon,
   ExternalLinkIcon,
+  GripVerticalIcon,
   PlusIcon,
   RotateCcwIcon,
+  ShoppingCartIcon,
+  Trash2Icon,
+  XIcon,
   SearchIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -23,6 +27,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  addToPoseCart,
+  isExactPoseMatch,
+  matchesPoseQuery,
+  moveInPoseCart,
+  poseCartCopyText,
+  poseCode,
+  poseCodesAllAngles,
+  removeFromPoseCart,
+} from '@/lib/poseCode'
 import { poseImagePath, poseThumbPath } from '@/lib/recipeImages'
 import { cn } from '@/lib/utils'
 import { useStudio } from '@/store/studioStore'
@@ -48,6 +62,62 @@ function PosesPage() {
   const [shown, setShown] = useState(60)
   const [hoverAngles, setHoverAngles] = useState<Record<string, string>>({})
   const [viewer, setViewer] = useState<{ groupIndex: number; item: PoseItem } | null>(null)
+  // 多姿势购物车：只存 id 到 localStorage，刷新不丢失；与单选的角色配方互不影响
+  const [cartIds, setCartIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('pose-cart-v1')
+      const parsed = raw ? (JSON.parse(raw) as unknown) : []
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []
+    } catch {
+      return []
+    }
+  })
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
+  useEffect(() => {
+    try {
+      localStorage.setItem('pose-cart-v1', JSON.stringify(cartIds))
+    } catch {
+      // 隐私模式等无法写入时忽略
+    }
+  }, [cartIds])
+  const cart = useMemo(
+    () => cartIds.map((id) => data.items.find((x) => x.id === id)).filter((x): x is PoseItem => Boolean(x)),
+    [cartIds, data.items]
+  )
+  const copyText = async (text: string, message: string) => {
+    await navigator.clipboard.writeText(text)
+    toast.success(message)
+  }
+  const copyAllAngles = (items: PoseItem[]) => {
+    const codes = poseCodesAllAngles(items)
+    void copyText(codes.join('\n'), t('已复制全部 {n} 个视角', { n: codes.length }))
+  }
+  const copyCurrentCode = (item: PoseItem) => {
+    void copyText(poseCode(item), t('已复制编码 {code}', { code: poseCode(item) }))
+  }
+  const addToCart = (item: PoseItem) => {
+    const next = addToPoseCart(cart, item)
+    if (next === cart) {
+      toast.info(t('{code} 已在购物车中', { code: poseCode(item) }))
+      return
+    }
+    setCartIds(next.map((x) => x.id))
+    toast.success(t('已加入购物车：{code}', { code: poseCode(item) }))
+  }
+  const removeFromCartWithUndo = (item: PoseItem) => {
+    const before = cartIds
+    setCartIds(removeFromPoseCart(cart, item.id).map((x) => x.id))
+    toast.success(t('已删除一条'), {
+      action: { label: t('撤销'), onClick: () => setCartIds(before) },
+    })
+  }
+  const clearCartWithUndo = () => {
+    const before = cartIds
+    setCartIds([])
+    toast.success(t('购物车已清空'), {
+      action: { label: t('撤销'), onClick: () => setCartIds(before) },
+    })
+  }
 
   const activeLine = safeMode && line && isNsfwPoseSystem(line) ? '' : line
 
@@ -78,7 +148,7 @@ function PosesPage() {
       if (category !== 'all' && g.category !== category) return false
       return g.items.some((it) => {
         if (angle && it.角度 !== angle) return false
-        if (q && !`${it.姿势名称} ${it.id} ${it.分类} ${it.姿势编号} ${it.体系} ${localSearchText([poseName(it), it.分类, it.体系])}`.toLowerCase().includes(q)) return false
+        if (q && !matchesPoseQuery(it, q, localSearchText([poseName(it), it.分类, it.体系]))) return false
         return true
       })
     })
@@ -89,7 +159,7 @@ function PosesPage() {
       if (activeLine && it.体系 !== activeLine) return false
       if (category !== 'all' && it.分类 !== category) return false
       if (angle && it.角度 !== angle) return false
-      if (q && !`${it.姿势名称} ${it.id} ${it.分类} ${it.姿势编号} ${it.体系} ${localSearchText([poseName(it), it.分类, it.体系])}`.toLowerCase().includes(q)) return false
+      if (q && !matchesPoseQuery(it, q, localSearchText([poseName(it), it.分类, it.体系]))) return false
       return true
     })
   }, [baseItems, activeLine, category, angle, q])
@@ -129,6 +199,9 @@ function PosesPage() {
   }, [viewer, filteredGroups])
 
   const getActiveGroupItem = (group: PoseGroup): PoseItem => {
+    // 搜新编码/完整 ID 精确命中时，直接切到对应视角
+    const exact = q ? group.order.find((it) => isExactPoseMatch(it, q)) : undefined
+    if (exact) return exact
     const overrideAngle = hoverAngles[group.key]
     if (overrideAngle && group.angles[overrideAngle]) return group.angles[overrideAngle]
     if (angle && group.angles[angle]) return group.angles[angle]
@@ -261,7 +334,7 @@ function PosesPage() {
               setQuery(e.target.value)
               setShown(60)
             }}
-            placeholder={t('搜索姿势名称、编号 (如 P001)、分类或 ID…')}
+            placeholder={t('搜索姿势名称、编码 (如 XG-P001-YS / P001)、分类或 ID…')}
             className="bg-background pl-9"
           />
         </div>
@@ -311,6 +384,65 @@ function PosesPage() {
         </Button>
       </div>
 
+      {/* 多姿势购物车 */}
+      {cart.length > 0 && (
+        <div className="rounded-[22px] bg-muted p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="flex items-center gap-1.5 text-sm font-semibold">
+              <ShoppingCartIcon className="size-4" />
+              {t('购物车')}
+            </span>
+            <span className="text-xs text-muted-foreground">{t('已选 {n} 个', { n: cart.length })}</span>
+            <div className="ml-auto flex items-center gap-2">
+              <Button
+                size="sm"
+                onClick={() =>
+                  void copyText(poseCartCopyText(cart), t('已复制全部 {n} 条编码', { n: cart.length }))
+                }
+              >
+                <CopyIcon className="size-3.5" />
+                {t('一键复制全部编码')}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={clearCartWithUndo}>
+                <Trash2Icon className="size-3.5" />
+                {t('清空')}
+              </Button>
+            </div>
+          </div>
+          <ul className="mt-3 space-y-1.5">
+            {cart.map((item, idx) => (
+              <li
+                key={item.id}
+                draggable
+                onDragStart={() => setDragIndex(idx)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => {
+                  if (dragIndex !== null) setCartIds(moveInPoseCart(cart, dragIndex, idx).map((x) => x.id))
+                  setDragIndex(null)
+                }}
+                className="flex items-center gap-2 rounded-xl bg-background px-3 py-2"
+              >
+                <GripVerticalIcon className="size-4 shrink-0 cursor-grab text-muted-foreground" />
+                <div className="min-w-0 flex-1">
+                  <div className="font-mono text-sm font-semibold">{poseCode(item)}</div>
+                  <div className="truncate text-xs text-muted-foreground">
+                    {poseName(item)} · {term(item.角度)}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label={t('删除')}
+                  onClick={() => removeFromCartWithUndo(item)}
+                  className="shrink-0 rounded-full p-1 text-muted-foreground hover:text-foreground"
+                >
+                  <XIcon className="size-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {/* 列表区 */}
       {totalCount === 0 ? (
         <EmptyState title={t('没有找到匹配的姿势')} description={t('试试更换搜索词或重置筛选条件')} />
@@ -334,10 +466,7 @@ function PosesPage() {
                     loading="lazy"
                     className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                   />
-                  <div className="absolute inset-x-2 top-2 flex items-center justify-between gap-1">
-                    <span className="rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                      {group.number}
-                    </span>
+                  <div className="absolute top-2 right-2">
                     <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-900 shadow-xs">
                       {term(item.角度)}
                     </span>
@@ -359,7 +488,40 @@ function PosesPage() {
                 </div>
 
                 <div className="px-1.5 pt-2.5 pb-1.5">
-                  <div className="line-clamp-2 min-h-[36px] text-xs leading-snug font-semibold">{poseName(group)}</div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      title={t('点击复制全部视角编码')}
+                      onClick={() => copyAllAngles(group.order)}
+                      className={cn(
+                        'flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-bold transition hover:border-primary hover:text-primary',
+                        q && isExactPoseMatch(item, q) && 'border-primary bg-primary/10 text-primary'
+                      )}
+                    >
+                      {poseCode(item)}
+                      <span className="border-l pl-1 text-[9px] font-medium text-muted-foreground">{t('复制全部')}</span>
+                    </button>
+                    <span className="text-[11px] text-muted-foreground">{term(item.角度)}</span>
+                  </div>
+                  <div className="mt-1.5 flex gap-1">
+                    <button
+                      type="button"
+                      onClick={() => addToCart(item)}
+                      className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-foreground px-1 py-1 text-[11px] font-semibold text-background transition hover:opacity-85"
+                    >
+                      <PlusIcon className="size-3" />
+                      {t('加入购物车')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => copyCurrentCode(item)}
+                      className="flex flex-1 items-center justify-center gap-1 rounded-lg border px-1 py-1 text-[11px] font-medium transition hover:border-primary hover:text-primary"
+                    >
+                      <CopyIcon className="size-3" />
+                      {t('复制编码')}
+                    </button>
+                  </div>
+                  <div className="mt-2 line-clamp-2 min-h-[36px] text-xs leading-snug font-semibold">{poseName(group)}</div>
                   <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
                     <span className="truncate">{term(group.system)}</span>
                     <span className="shrink-0 font-medium text-foreground/80">{term(group.category)}</span>
@@ -418,10 +580,7 @@ function PosesPage() {
                     loading="lazy"
                     className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                   />
-                  <div className="absolute inset-x-2 top-2 flex items-center justify-between gap-1">
-                    <span className="rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                      {item.姿势编号}
-                    </span>
+                  <div className="absolute top-2 right-2">
                     <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-900">
                       {term(item.角度)}
                     </span>
@@ -442,7 +601,43 @@ function PosesPage() {
                   </button>
                 </div>
                 <div className="px-1.5 pt-2 pb-1">
-                  <div className="line-clamp-2 text-xs font-semibold">{poseName(item)}</div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      title={t('点击复制全部视角编码')}
+                      onClick={() => {
+                        const grp = data.groups.find((g) => g.items.some((x) => x.id === item.id))
+                        copyAllAngles(grp ? grp.order : [item])
+                      }}
+                      className={cn(
+                        'flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-bold transition hover:border-primary hover:text-primary',
+                        q && isExactPoseMatch(item, q) && 'border-primary bg-primary/10 text-primary'
+                      )}
+                    >
+                      {poseCode(item)}
+                      <span className="border-l pl-1 text-[9px] font-medium text-muted-foreground">{t('复制全部')}</span>
+                    </button>
+                    <span className="text-[11px] text-muted-foreground">{term(item.角度)}</span>
+                  </div>
+                  <div className="mt-1.5 flex gap-1">
+                    <button
+                      type="button"
+                      onClick={() => addToCart(item)}
+                      className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-foreground px-1 py-1 text-[11px] font-semibold text-background transition hover:opacity-85"
+                    >
+                      <PlusIcon className="size-3" />
+                      {t('加入购物车')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => copyCurrentCode(item)}
+                      className="flex flex-1 items-center justify-center gap-1 rounded-lg border px-1 py-1 text-[11px] font-medium transition hover:border-primary hover:text-primary"
+                    >
+                      <CopyIcon className="size-3" />
+                      {t('复制编码')}
+                    </button>
+                  </div>
+                  <div className="mt-2 line-clamp-2 text-xs font-semibold">{poseName(item)}</div>
                   <div className="mt-1 truncate font-mono text-[10px] text-muted-foreground">{item.id}</div>
                 </div>
               </div>
@@ -505,7 +700,7 @@ function PosesPage() {
                   <div className="space-y-4">
                     <DialogHeader>
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge>{it.姿势编号}</Badge>
+                        <Badge className="font-mono">{poseCode(it)}</Badge>
                         <Badge variant="outline">{term(it.角度)}</Badge>
                         <div className="ml-auto inline-flex items-center rounded-md border bg-muted p-0.5">
                           <button
@@ -533,6 +728,16 @@ function PosesPage() {
                       <DialogTitle className="mt-2 text-lg leading-snug">{poseName(it)}</DialogTitle>
                     </DialogHeader>
 
+                    <button
+                      type="button"
+                      title={t('点击复制全部视角编码')}
+                      onClick={() => copyAllAngles(grp ? grp.order : [it])}
+                      className="flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition hover:border-primary"
+                    >
+                      <span className="font-mono text-sm font-bold">{poseCode(it)}</span>
+                      <span className="border-l pl-2 text-[10px] text-muted-foreground">{t('复制全部')}</span>
+                      <span className="ml-auto text-xs text-muted-foreground">{term(it.角度)}</span>
+                    </button>
                     <div className="flex items-center justify-between rounded-lg bg-muted px-2.5 py-1.5 font-mono text-xs">
                       <span className="truncate">{it.id}</span>
                       <button
@@ -586,6 +791,16 @@ function PosesPage() {
                   </div>
 
                   <div className="flex flex-col gap-2">
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button onClick={() => addToCart(it)}>
+                        <PlusIcon className="size-4" />
+                        {t('加入购物车')}
+                      </Button>
+                      <Button variant="outline" onClick={() => copyCurrentCode(it)}>
+                        <CopyIcon className="size-4" />
+                        {t('复制编码')}
+                      </Button>
+                    </div>
                     <Button onClick={() => togglePose(it)} variant={picked ? 'secondary' : 'default'}>
                       {picked ? <CheckIcon className="size-4" /> : <PlusIcon className="size-4" />}
                       {picked ? t('已在角色配方中（点击移除）') : t('加入角色配方（{mode}）', { mode: poseDepthMode ? t('深度图') : t('白模') })}
